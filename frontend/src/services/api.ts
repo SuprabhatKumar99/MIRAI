@@ -2,52 +2,19 @@
  * Centralized API Client for MIRAI Backend.
  *
  * Configured via VITE_API_BASE_URL.
- * Automatically attaches Firebase ID tokens for authenticated per-user isolation.
+ * Uses the server session cookie for authenticated workspace requests.
  * Supports typed JSON calls, multipart ZIP uploads, and binary ZIP archive downloads.
  */
 
-import { auth } from '../lib/firebase';
 import { ApiError } from '../types/api';
 
 const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
 const API_BASE_URL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawApiBase) ? '' : rawApiBase;
 
-async function buildAuthHeaders(existing?: HeadersInit, forceRefresh = false): Promise<Headers> {
-  const headers = new Headers(existing || {});
-  if (!headers.has('Authorization') && auth.currentUser) {
-    try {
-      const token = await auth.currentUser.getIdToken(forceRefresh);
-      if (token) {
-        headers.set('Authorization', `Bearer ${token}`);
-      }
-    } catch {
-      // Proceed without token; server will respond with 401 if required.
-    }
-  }
-  return headers;
-}
-
-async function fetchWithAuthRetry(
-  url: string,
-  options: RequestInit = {}
-): Promise<Response> {
-  const headers = await buildAuthHeaders(options.headers, false);
-  let response = await fetch(url, {
-    credentials: 'include',
-    ...options,
-    headers,
-  });
-
-  if (response.status === 401 && auth.currentUser && !new Headers(options.headers || {}).has('Authorization')) {
-    const refreshedHeaders = await buildAuthHeaders(options.headers, true);
-    response = await fetch(url, {
-      credentials: 'include',
-      ...options,
-      headers: refreshedHeaders,
-    });
-  }
-
-  return response;
+function fetchWithSession(url: string, options: RequestInit = {}) {
+  const headers = new Headers(options.headers);
+  headers.set('X-Mirai-Request', '1');
+  return fetch(url, { ...options, headers, credentials: 'include' });
 }
 
 async function parseResponseError(response: Response): Promise<ApiError> {
@@ -106,7 +73,7 @@ export async function requestJson<T>(
   }
 
   try {
-    const response = await fetchWithAuthRetry(url, {
+    const response = await fetchWithSession(url, {
       ...options,
       headers,
     });
@@ -136,7 +103,7 @@ export async function requestMultipart<T>(
   const url = `${API_BASE_URL}${endpoint}`;
 
   try {
-    const response = await fetchWithAuthRetry(url, {
+    const response = await fetchWithSession(url, {
       method: 'POST',
       body: formData,
       signal,
@@ -178,7 +145,7 @@ export async function requestBlob(
   }
 
   try {
-    const response = await fetchWithAuthRetry(url, {
+    const response = await fetchWithSession(url, {
       ...options,
       headers,
     });
@@ -215,7 +182,7 @@ export async function requestBlob(
 }
 
 export async function requestText(endpoint: string, signal?: AbortSignal): Promise<string> {
-  const response = await fetchWithAuthRetry(API_BASE_URL + endpoint, { signal });
+  const response = await fetchWithSession(API_BASE_URL + endpoint, { signal });
   if (!response.ok) throw await parseResponseError(response);
   return response.text();
 }

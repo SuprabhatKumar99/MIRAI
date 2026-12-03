@@ -1,0 +1,39 @@
+--- a/src/click/utils.py
++++ b/src/click/utils.py
+@@ -243,6 +243,8 @@
+     nl: bool = True,
+     err: bool = False,
+     color: bool | None = None,
++    *,
++    end: str | bytes | None = None,
+ ) -> None:
+     """Print a message and newline to stdout or a file. This should be
+     used instead of :func:`print` because it provides better support
+@@ -263,6 +265,7 @@
+     :param file: The file to write to. Defaults to ``stdout``.
+     :param err: Write to ``stderr`` instead of ``stdout``.
+     :param nl: Print a newline after the message. Enabled by default.
++    :param end: Explicit text or binary terminator, overriding nl.
+     :param color: Force showing or hiding colors and other styles. By
+         default Click will remove color if the output does not look like
+         an interactive terminal.
+@@ -303,11 +306,14 @@
+         case _:
+             out = str(message)
+ 
+-    if nl:
+-        if isinstance(out, str):
+-            out += "\n"
+-        else:
+-            out += b"\n"
++    if isinstance(out, str):
++        if end is not None and not isinstance(end, str):
++            raise TypeError("text messages require a str terminator")
++        out += end if end is not None else "\n" if nl else ""
++    else:
++        if end is not None and not isinstance(end, bytes):
++            raise TypeError("binary messages require a bytes terminator")
++        out = out + (end if end is not None else b"\n" if nl else b"")
+ 
+     if not out:
+         file.flush()

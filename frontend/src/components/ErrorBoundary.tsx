@@ -15,15 +15,7 @@ export class ErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    let message = error?.message || 'An unexpected application error occurred.';
-    try {
-      const parsed = JSON.parse(message) as { error?: string; operationType?: string };
-      if (parsed?.error) {
-        message = `Cloud sync error (${parsed.operationType || 'operation'}): ${parsed.error}`;
-      }
-    } catch {
-      // Plain error message
-    }
+    const message = error.message || 'An unexpected error occurred.';
     return { hasError: true, message };
   }
 

@@ -20,7 +20,7 @@ import { useAuth } from '../context/AuthContext';
 export const SettingsPage: React.FC = () => {
   const { backendHealth, checkBackendHealth, resetProject } = useProject();
   const { theme, setTheme } = useTheme();
-  const { user, profileSynced, cloudSummary, signOut } = useAuth();
+  const { user, busy, authError, signOut } = useAuth();
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [isProbing, setIsProbing] = useState(false);
 
@@ -34,10 +34,6 @@ export const SettingsPage: React.FC = () => {
     resetProject();
     setIsResetDialogOpen(false);
   };
-
-  const providerLabel = user?.providerData.some((p) => p.providerId === 'github.com')
-    ? 'GitHub'
-    : 'Google';
 
   return (
     <div>
@@ -61,21 +57,7 @@ export const SettingsPage: React.FC = () => {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt={user.displayName || 'User avatar'}
-                    referrerPolicy="no-referrer"
-                    style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: 'var(--radius-full)',
-                      objectFit: 'cover',
-                      border: '1px solid var(--border-default)',
-                    }}
-                  />
-                ) : (
-                  <div
+                                  <div
                     style={{
                       width: '42px',
                       height: '42px',
@@ -90,14 +72,13 @@ export const SettingsPage: React.FC = () => {
                   >
                     <UserIcon size={18} />
                   </div>
-                )}
 
                 <div>
                   <h3 style={{ fontSize: '14.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
                     {user.displayName || 'MIRAI User'}
                   </h3>
                   <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    {user.email || 'Signed in via OAuth'}
+                    {user.email}
                   </div>
                 </div>
               </div>
@@ -105,6 +86,7 @@ export const SettingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void signOut()}
+                disabled={busy}
                 className="btn btn-secondary"
                 style={{ fontSize: '12px', padding: '6px 12px' }}
               >
@@ -113,6 +95,7 @@ export const SettingsPage: React.FC = () => {
               </button>
             </div>
 
+            {authError && <p role="alert">{authError}</p>}
             <div
               style={{
                 display: 'flex',
@@ -134,8 +117,8 @@ export const SettingsPage: React.FC = () => {
                   padding: '4px 0',
                 }}
               >
-                <span>Sign-In Provider</span>
-                <span className="badge badge-accent">{providerLabel}</span>
+                <span>Sign-in method</span>
+                <span className="badge badge-accent">Email and password</span>
               </div>
 
               <div
@@ -162,7 +145,7 @@ export const SettingsPage: React.FC = () => {
                   padding: '4px 0',
                 }}
               >
-                <span>Cloud Account Sync</span>
+                <span>Workspace storage</span>
                 <span
                   style={{
                     display: 'inline-flex',
@@ -174,9 +157,7 @@ export const SettingsPage: React.FC = () => {
                 >
                   <ShieldCheck size={14} />
                   <span>
-                    {profileSynced
-                      ? `Active (${cloudSummary.projects} projects, ${cloudSummary.tasks} tasks synced)`
-                      : 'Private workspace isolated to your User ID'}
+                    Stored on this MIRAI server
                   </span>
                 </span>
               </div>

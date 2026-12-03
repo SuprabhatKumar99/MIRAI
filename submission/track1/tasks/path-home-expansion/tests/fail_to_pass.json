@@ -1,0 +1,5 @@
+[
+  "tests/test_feature.py::test_expand_before_validation_and_report_original_input",
+  "tests/test_feature.py::test_literal_mode_dash_and_bytes",
+  "tests/test_feature.py::test_expanded_executable_is_checked"
+]

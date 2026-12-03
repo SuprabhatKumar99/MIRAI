@@ -1,0 +1,25 @@
+  1/1 Mean: 1.000 ---------------------------------------- 0:00:20 0:00:00
+adhoc • oracle
+┌────────┬────────────┬───────┐
+│ Trials │ Exceptions │  Mean │
+├────────┼────────────┼───────┤
+│      1 │          0 │ 1.000 │
+└────────┴────────────┴───────┘
+
+┌────────┬───────┐
+│ Reward │ Count │
+├────────┼───────┤
+│ 1.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 20s
+Results written to 
+D:\MIRAI\MIRAI-Track1\.runs\recorded\evidence\jobs\inherited-parameter-source-o
+racle\result.json
+Inspect results by running `harbor view 
+D:\MIRAI\MIRAI-Track1\.runs\recorded\evidence\jobs`
+Share results by running `harbor upload 
+D:\MIRAI\MIRAI-Track1\.runs\recorded\evidence\jobs\inherited-parameter-source-o
+racle`
+

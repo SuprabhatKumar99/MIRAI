@@ -16,7 +16,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 }) => {
   const location = useLocation();
   const { backendHealth, checkBackendHealth } = useProject();
-  const { user, signOut } = useAuth();
+  const { user, busy, authError, signOut } = useAuth();
 
   const getPageTitle = (path: string): string => {
     switch (path) {
@@ -127,21 +127,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               title={`${displayName}${user.email ? ` (${user.email})` : ''} — Manage account`}
               aria-label={`Account settings for ${displayName}`}
             >
-              {user.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt={displayName}
-                  referrerPolicy="no-referrer"
-                  style={{
-                    width: '26px',
-                    height: '26px',
-                    borderRadius: 'var(--radius-full)',
-                    objectFit: 'cover',
-                    flexShrink: 0,
-                  }}
-                />
-              ) : (
-                <span
+                              <span
                   style={{
                     width: '26px',
                     height: '26px',
@@ -158,7 +144,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 >
                   {initials || <User size={13} />}
                 </span>
-              )}
               <span className="top-navbar-user-name mobile-hide-label">
                 {displayName}
               </span>
@@ -167,8 +152,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <button
               type="button"
               onClick={() => void signOut()}
+              disabled={busy}
               className="btn btn-secondary top-navbar-signout"
-              title="Sign out"
+              title={authError || "Sign out"}
               aria-label="Sign out"
             >
               <LogOut size={14} />

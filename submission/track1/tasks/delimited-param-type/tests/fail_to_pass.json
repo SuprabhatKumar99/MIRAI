@@ -1,0 +1,5 @@
+[
+  "tests/test_feature.py::test_one_token_with_custom_separator",
+  "tests/test_feature.py::test_pre_split_input_and_inner_type",
+  "tests/test_feature.py::test_invalid_items"
+]

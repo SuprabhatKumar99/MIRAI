@@ -1,0 +1,45 @@
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1738,6 +1738,8 @@
+         subcommand_metavar: str | None = None,
+         chain: bool = False,
+         result_callback: t.Callable[..., t.Any] | None = None,
++        *,
++        sort_commands: bool = True,
+         **kwargs: t.Any,
+     ) -> None:
+         super().__init__(name, **kwargs)
+@@ -1749,6 +1751,7 @@
+ 
+         #: The registered subcommands by their exported names.
+         self.commands = commands
++        self.sort_commands = sort_commands
+ 
+         if no_args_is_help is None:
+             no_args_is_help = not invoke_without_command
+@@ -1964,7 +1967,7 @@
+ 
+     def list_commands(self, ctx: Context) -> list[str]:
+         """Returns a list of subcommand names in the order they should appear."""
+-        return sorted(self.commands)
++        return sorted(self.commands) if self.sort_commands else list(self.commands)
+ 
+     def collect_usage_pieces(self, ctx: Context) -> list[str]:
+         rv = super().collect_usage_pieces(ctx)
+@@ -2188,12 +2191,12 @@
+         return None
+ 
+     def list_commands(self, ctx: Context) -> list[str]:
+-        rv: set[str] = set(super().list_commands(ctx))
++        names = dict.fromkeys(super().list_commands(ctx))
+ 
+         for source in self.sources:
+-            rv.update(source.list_commands(ctx))
+-
+-        return sorted(rv)
++            names.update(dict.fromkeys(source.list_commands(ctx)))
++
++        return sorted(names) if self.sort_commands else list(names)
+ 
+ 
+ def _check_iter(value: cabc.Iterable[V]) -> cabc.Iterator[V]:

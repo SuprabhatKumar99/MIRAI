@@ -141,7 +141,7 @@ class DiskBackedWorkflowStore {
     }
   }
 
-  private persist() {
+  private persist(throwOnError = false) {
     try {
       fs.mkdirSync(this.stateDir, { recursive: true });
       const payload: PersistedState = {
@@ -158,48 +158,25 @@ class DiskBackedWorkflowStore {
       fs.writeFileSync(tmpFile, JSON.stringify(payload), 'utf8');
       fs.renameSync(tmpFile, this.stateFile);
     } catch (err) {
+      if (throwOnError) throw err;
       console.warn('[MIRAI Store] Could not persist state to disk:', err);
     }
   }
 
-  /**
-   * Assign pre-authentication legacy records (owner_id == null) to a verified user once
-   * so existing workspace progress is preserved under their account ID.
-   */
-  claimLegacyRecordsForOwner(ownerId: string): boolean {
-    let changed = false;
-    for (const snap of this.snapshots.values()) {
-      if (!snap.owner_id) {
-        snap.owner_id = ownerId;
-        changed = true;
+  /** Called by the offline account transfer command. */
+  transferWorkspace(previousOwner: string | null, newOwner: string): number {
+    let count = 0;
+    const collections = [this.snapshots, this.projects, this.tasks, this.artifacts, this.jobs];
+    for (const collection of collections) {
+      for (const record of collection.values()) {
+        if ((record.owner_id ?? null) === previousOwner) {
+          record.owner_id = newOwner;
+          count++;
+        }
       }
     }
-    for (const proj of this.projects.values()) {
-      if (!proj.owner_id) {
-        proj.owner_id = ownerId;
-        changed = true;
-      }
-    }
-    for (const rec of this.tasks.values()) {
-      if (!rec.owner_id) {
-        rec.owner_id = ownerId;
-        changed = true;
-      }
-    }
-    for (const art of this.artifacts.values()) {
-      if (!art.owner_id) {
-        art.owner_id = ownerId;
-        changed = true;
-      }
-    }
-    for (const job of this.jobs.values()) {
-      if (!job.owner_id) {
-        job.owner_id = ownerId;
-        changed = true;
-      }
-    }
-    if (changed) this.persist();
-    return changed;
+    if (count) this.persist(true);
+    return count;
   }
 
   saveSnapshot(

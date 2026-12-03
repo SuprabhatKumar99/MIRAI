@@ -30,8 +30,8 @@ import {
   DEFAULT_ADAPTION_QWEN_MODEL,
   isAdaptionConfigured,
 } from './server/adaption.ts';
-import { verifyFirebaseIdToken } from './server/firebaseAuth.ts';
-import type { VerifiedFirebaseUser } from './server/firebaseAuth.ts';
+import { authenticate, endSession, limitAuthAttempts, readSession, startSession } from './server/auth.ts';
+import type { Account } from './server/auth.ts';
 import { store } from './server/store.ts';
 import type {
   EvaluationReport,
@@ -43,27 +43,14 @@ import type {
 } from './server/types.ts';
 
 interface AuthedRequest extends Request {
-  user?: VerifiedFirebaseUser;
+  user?: Account;
 }
 
-const LEGACY_OWNER_EMAIL = (process.env.LEGACY_OWNER_EMAIL || '').trim().toLowerCase();
-
-async function requireUser(req: AuthedRequest, res: Response, next: NextFunction) {
-  const authHeader = String(req.headers.authorization || '');
-  const match = authHeader.match(/^Bearer\s+(.+)$/i);
-  if (!match || !match[1]) {
-    return res.status(401).json({ detail: 'Sign in with Google or GitHub to access your workspace.' });
-  }
-  try {
-    const user = await verifyFirebaseIdToken(match[1].trim());
-    if (LEGACY_OWNER_EMAIL && user.email && user.email.toLowerCase() === LEGACY_OWNER_EMAIL) {
-      store.claimLegacyRecordsForOwner(user.uid);
-    }
-    req.user = user;
-    return next();
-  } catch (err) {
-    return sendError(res, err);
-  }
+function requireUser(req: AuthedRequest, res: Response, next: NextFunction) {
+  const user = readSession(req);
+  if (!user) return res.status(401).json({ detail: 'Sign in to access your workspace.' });
+  req.user = user;
+  return next();
 }
 
 const PORT = Number(process.env.PORT || 3000);
@@ -406,6 +393,14 @@ function executeJobInBackground(jobId: string, options: JobOptions) {
 async function startServer() {
   const app = express();
 
+  // A custom header blocks cross-site form submissions with session cookies.
+  app.use((req, res, next) => {
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.get('X-Mirai-Request') !== '1') {
+      return res.status(403).json({ detail: 'Missing workspace request header.' });
+    }
+    return next();
+  });
+  app.use('/auth', express.json({ limit: '8kb' }));
   app.use(express.json({ limit: '15mb' }));
 
   app.use((_req: Request, res: Response, next: NextFunction) => {
@@ -420,28 +415,22 @@ async function startServer() {
     res.json({ status: 'healthy' });
   });
 
-  app.get('/auth/session', async (req: AuthedRequest, res) => {
-    const authHeader = String(req.headers.authorization || '');
-    const match = authHeader.match(/^Bearer\s+(.+)$/i);
-    if (match?.[1]) {
-      try {
-        const user = await verifyFirebaseIdToken(match[1].trim());
-        if (LEGACY_OWNER_EMAIL && user.email && user.email.toLowerCase() === LEGACY_OWNER_EMAIL) {
-          store.claimLegacyRecordsForOwner(user.uid);
-        }
-        return res.json({ required: true, signed_in: true, user });
-      } catch {
-        return res.status(401).json({ detail: 'Invalid or expired session token.' });
-      }
-    }
-    return res.json({ required: true, signed_in: false, providers: ['google', 'github'] });
+  app.get('/auth/session', (req, res) => {
+    const user = readSession(req);
+    return res.json(user ? { signed_in: true, user } : { signed_in: false });
   });
 
-  app.post('/auth/session', requireUser, (req: AuthedRequest, res) => {
-    return res.json({ signed_in: true, user: req.user });
-  });
+  for (const mode of ['login', 'register'] as const) {
+    app.post('/auth/' + mode, async (req, res) => {
+      limitAuthAttempts(req);
+      const user = await authenticate(req.body, mode === 'register');
+      startSession(req, res, user);
+      return res.status(mode === 'register' ? 201 : 200).json({ signed_in: true, user });
+    });
+  }
 
-  app.delete('/auth/session', (_req, res) => {
+  app.delete('/auth/session', (req, res) => {
+    endSession(req, res);
     res.json({ signed_in: false });
   });
 
@@ -680,107 +669,6 @@ async function startServer() {
     }
   });
 
-  app.post('/tasks/restore', requireUser, async (req: AuthedRequest, res) => {
-    try {
-      const ownerId = req.user!.uid;
-      const incomingTask = req.body?.task as Partial<{
-        id: string;
-        topic: string;
-        difficulty: string;
-        language: string;
-        category: string;
-        title: string;
-        description: string;
-        requirements: string[];
-        acceptance_criteria: string[];
-        generated_at: string;
-        project_name: string | null;
-        relevant_files: string[];
-        snapshot_id: string | null;
-        starting_commit_sha: string | null;
-      }> | undefined;
-
-      const taskId = String(incomingTask?.id || '').trim();
-      const title = String(incomingTask?.title || '').trim();
-      if (!taskId || !title) {
-        return res.status(400).json({ detail: 'task.id and task.title are required to restore a saved task.' });
-      }
-
-      const existing = store.tasks.get(taskId);
-      if (existing) {
-        if (existing.owner_id && existing.owner_id !== ownerId) {
-          return res.status(403).json({ detail: 'This task belongs to another user account.' });
-        }
-        return res.status(200).json(existing.task);
-      }
-
-      const snapshotId =
-        typeof incomingTask?.snapshot_id === 'string' && incomingTask.snapshot_id.trim()
-          ? incomingTask.snapshot_id.trim()
-          : null;
-
-      const projectMeta = req.body?.project as Partial<{
-        source_type: string;
-        repository_identity: string;
-        commit_sha: string;
-        project_name: string;
-      }> | undefined;
-
-      if (snapshotId && !store.getSnapshot(snapshotId, ownerId)) {
-        const identity = String(projectMeta?.repository_identity || '').trim();
-        if (projectMeta?.source_type === 'github' && identity.startsWith('https://github.com/')) {
-          const [repoUrl, identitySha] = identity.split('@');
-          const commitSha = String(projectMeta?.commit_sha || identitySha || '').trim() || undefined;
-          try {
-            const recovered = await analyzeGitHubRepository(repoUrl, commitSha);
-            store.saveSnapshot(
-              {
-                ...recovered.analysis,
-                snapshot_id: snapshotId,
-              },
-              recovered.files,
-              ownerId
-            );
-          } catch {
-            // Proceed restoring the task even if GitHub is temporarily unreachable
-          }
-        }
-      }
-
-      const restored = store.saveTask(
-        {
-          id: taskId,
-          topic: String(incomingTask?.topic || title),
-          difficulty: String(incomingTask?.difficulty || 'medium'),
-          language: String(incomingTask?.language || 'Unknown'),
-          category: String(incomingTask?.category || 'backend'),
-          title,
-          description:
-            String(incomingTask?.description || '').trim() ||
-            `Restored from Firebase Cloud history for "${title}".`,
-          requirements: Array.isArray(incomingTask?.requirements)
-            ? incomingTask.requirements.filter((x): x is string => typeof x === 'string')
-            : [],
-          acceptance_criteria: Array.isArray(incomingTask?.acceptance_criteria)
-            ? incomingTask.acceptance_criteria.filter((x): x is string => typeof x === 'string')
-            : [],
-          generated_at: String(incomingTask?.generated_at || new Date().toISOString()),
-          project_name: incomingTask?.project_name ?? projectMeta?.project_name ?? null,
-          relevant_files: Array.isArray(incomingTask?.relevant_files)
-            ? incomingTask.relevant_files.filter((x): x is string => typeof x === 'string')
-            : [],
-          snapshot_id: snapshotId,
-          starting_commit_sha: incomingTask?.starting_commit_sha ?? projectMeta?.commit_sha ?? null,
-        },
-        ownerId
-      );
-
-      return res.status(200).json(restored);
-    } catch (err) {
-      return sendError(res, err);
-    }
-  });
-
   app.get('/tasks/:taskId', requireUser, (req: AuthedRequest, res) => {
     const detail = store.getTaskDetail(String(req.params.taskId), req.user!.uid);
     if (!detail) return res.status(404).json({ detail: 'The requested task was not found.' });
@@ -919,6 +807,7 @@ async function startServer() {
 
   app.listen(PORT, HOST, () => {
     console.log(`MIRAI server listening on http://${HOST}:${PORT}`);
+    console.log('Gemini API key:', process.env.GEMINI_API_KEY?.trim() ? 'configured' : 'not configured');
   });
 }
 

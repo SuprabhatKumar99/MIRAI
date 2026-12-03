@@ -1,0 +1,5 @@
+[
+  "tests/test_feature.py::test_nested_command_reads_root_environment_source",
+  "tests/test_feature.py::test_nearest_source_wins_including_defaults",
+  "tests/test_feature.py::test_absent_sources_and_explicit_opt_out"
+]

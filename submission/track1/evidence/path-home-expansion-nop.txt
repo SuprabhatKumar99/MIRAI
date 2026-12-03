@@ -1,0 +1,24 @@
+  1/1 Mean: 0.000 ---------------------------------------- 0:00:24 0:00:00
+adhoc • nop
+┌────────┬────────────┬───────┐
+│ Trials │ Exceptions │  Mean │
+├────────┼────────────┼───────┤
+│      1 │          0 │ 0.000 │
+└────────┴────────────┴───────┘
+
+┌────────┬───────┐
+│ Reward │ Count │
+├────────┼───────┤
+│ 0.0    │     1 │
+└────────┴───────┘
+
+Job Info
+Total runtime: 25s
+Results written to 
+D:\MIRAI\MIRAI-Track1\.runs\recorded\evidence\jobs\path-home-expansion-nop\resu
+lt.json
+Inspect results by running `harbor view 
+D:\MIRAI\MIRAI-Track1\.runs\recorded\evidence\jobs`
+Share results by running `harbor upload 
+D:\MIRAI\MIRAI-Track1\.runs\recorded\evidence\jobs\path-home-expansion-nop`
+

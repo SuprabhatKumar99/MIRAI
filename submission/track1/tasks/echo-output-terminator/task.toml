@@ -1,0 +1,21 @@
+schema_version = "1.4"
+
+[metadata]
+name = "echo-output-terminator"
+repository = "https://github.com/pallets/click.git"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+license = "BSD-3-Clause"
+language = "Python"
+category = "feature-development"
+
+[environment]
+build_timeout_sec = 600
+cpus = 2
+memory_mb = 4096
+workdir = "/workspace"
+
+[agent]
+timeout_sec = 600
+
+[verifier]
+timeout_sec = 180

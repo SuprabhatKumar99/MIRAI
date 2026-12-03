@@ -1,11 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { taskService } from '../services/taskService';
 import { workflow } from '../services/workflowService';
-import {
-  syncUserProjectFromAnalysis,
-  syncUserTaskBasic,
-  syncUserTaskFromDetail,
-} from '../services/firestoreSync';
 import { useAuth } from './AuthContext';
 import type { RepoAnalysisResponse } from '../types/repo';
 import type { TaskResponse } from '../types/task';
@@ -121,19 +116,10 @@ export const ProjectProvider: React.FC<React.PropsWithChildren> = ({ children })
           if (controller.signal.aborted || selected.current !== selection) return;
           setDetail(saved);
           setJob(saved.jobs[0] ?? null);
-          if (user) {
-            void syncUserTaskFromDetail(user, saved).catch(() => {});
-            if (saved.snapshot) {
-              void syncUserProjectFromAnalysis(user, saved.snapshot, saved.project_id).catch(() => {});
-            }
-          }
         } else if (selection.snapshot) {
           const saved = await workflow.snapshot(selection.snapshot, controller.signal);
           if (!controller.signal.aborted && selected.current === selection) {
             setSnapshot(saved);
-            if (user) {
-              void syncUserProjectFromAnalysis(user, saved).catch(() => {});
-            }
           }
         }
       } catch (error) {
@@ -158,7 +144,7 @@ export const ProjectProvider: React.FC<React.PropsWithChildren> = ({ children })
       controller.abort();
       window.removeEventListener('focus', sync);
     };
-  }, [selection, selectionKey, reload, refresh, user]);
+  }, [selection, selectionKey, reload, refresh]);
 
   const activeJobId = job && isActive(job) ? job.id : null;
   useEffect(() => {
@@ -224,16 +210,10 @@ export const ProjectProvider: React.FC<React.PropsWithChildren> = ({ children })
   };
 
   const handleSetRepoAnalysis = (analysis: RepoAnalysisResponse) => {
-    if (user) {
-      void syncUserProjectFromAnalysis(user, analysis).catch(() => {});
-    }
     select({ snapshot: analysis.snapshot_id ?? undefined });
   };
 
   const handleSetTask = (nextTask: TaskResponse) => {
-    if (user) {
-      void syncUserTaskBasic(user, nextTask).catch(() => {});
-    }
     select({ task: nextTask.id });
   };
 

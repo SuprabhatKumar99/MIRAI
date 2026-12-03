@@ -47,3 +47,8 @@ desktop.ini
 *.log
 .phase8-work/
 .mirai-state/
+/.track1-click/
+/.track1-runs/
+/.aistudio/
+/MIRAI.zip
+/MIRAI-Track1-submission.zip

@@ -1,0 +1,22 @@
+.auth-shell { min-height: 100vh; display: flex; flex-direction: column; }
+.auth-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--border-default); background: var(--bg-card); }
+.auth-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--text-primary); font-weight: 600; }
+.auth-main { flex: 1; min-height: calc(100vh - 65px); display: grid; place-items: center; padding: 24px 16px; }
+.auth-card { width: min(100%, 430px); padding: clamp(20px, 5vw, 32px); display: grid; gap: 18px; }
+.auth-card h1 { font-size: 24px; font-weight: 700; }
+.auth-form, .auth-form label { display: grid; gap: 7px; }
+.auth-form { gap: 16px; }
+.auth-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+  color: var(--text-primary);
+}
+.auth-form input:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.auth-form label > span { color: var(--text-secondary); font-size: 12px; }
+.auth-card .btn { min-height: 42px; justify-content: center; }
+.auth-error { display: flex; align-items: flex-start; gap: 8px; padding: 10px; color: var(--danger-text); background: var(--danger-light); border-radius: var(--radius-md); }
+.auth-error svg { flex: none; }

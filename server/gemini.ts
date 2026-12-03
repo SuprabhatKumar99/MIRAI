@@ -37,7 +37,7 @@ function getClient(): { ai: GoogleGenAI; model: string } {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw Object.assign(
-      new Error('GEMINI_API_KEY is not configured on the server. Add it in Settings > Secrets to enable AI generation.'),
+      new Error('GEMINI_API_KEY is not configured on the server. Set it in the project .env file, then restart MIRAI to enable AI generation.'),
       { statusCode: 503 }
     );
   }

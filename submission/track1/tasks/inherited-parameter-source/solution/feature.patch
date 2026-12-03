@@ -1,0 +1,35 @@
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -938,7 +938,9 @@
+         """
+         self._parameter_source[name] = source
+ 
+-    def get_parameter_source(self, name: str) -> ParameterSource | None:
++    def get_parameter_source(
++        self, name: str, *, inherit: bool = False
++    ) -> ParameterSource | None:
+         """Get the source of a parameter. This indicates the location
+         from which the value of the parameter was obtained.
+ 
+@@ -948,13 +950,20 @@
+         value was actually taken from the default.
+ 
+         :param name: The name of the parameter.
++        :param inherit: Look in parent contexts when absent locally.
+         :rtype: ParameterSource
+ 
+         .. versionchanged:: 8.0
+             Returns ``None`` if the parameter was not provided from any
+             source.
+         """
+-        return self._parameter_source.get(name)
++        ctx: Context | None = self
++        while ctx is not None:
++            source = ctx._parameter_source.get(name)
++            if source is not None or not inherit:
++                return source
++            ctx = ctx.parent
++        return None
+ 
+ 
+ class Command:

@@ -1,0 +1,5 @@
+[
+  "tests/test_feature.py::test_help_completion_and_introspection",
+  "tests/test_feature.py::test_collection_order_and_precedence",
+  "tests/test_feature.py::test_alphabetic_order_remains_default"
+]

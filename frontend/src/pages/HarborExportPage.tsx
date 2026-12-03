@@ -32,7 +32,7 @@ export function HarborExportPage() {
     finally { setDownloading(false); }
   };
   return <>
-    <PageHeader title="Harbor Export" description="Package the saved task, starting snapshot, reference solution, and verifier." />
+    <PageHeader title="Harbor Export" description="Package a saved workbench task. To generate the five Track 1 tasks and validate them in Docker with Harbor 0.25.x, run the batch factory from the repository." />
     <section className="card workflow-panel">
       <div className="workflow-row workflow-spread">
         <h2>{task?.title || 'No task selected'}</h2>

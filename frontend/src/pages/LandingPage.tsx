@@ -18,7 +18,7 @@ export function LandingPage() {
         <h1>Real code.<br />Meaningful tasks.<br /><em>Measurable progress.</em></h1>
         <p className="mirai-lead">Turn working repositories into reproducible feature-development tasks. Generate, test, and evaluate with evidence at every step.</p>
         <div className="mirai-actions"><Link className="mirai-button" to="/new-project">Start with a repository <ArrowRight size={18} /></Link><Link className="mirai-text-link" to="/#workflow">Explore the workflow <ArrowRight size={17} /></Link></div>
-        <p className="mirai-hero-note">GitHub or ZIP input · Python &amp; Node.js execution · Cloud Firestore persistence</p>
+        <p className="mirai-hero-note">GitHub or ZIP input · Python &amp; Node.js execution · Local account storage</p>
       </div>
       <div className="mirai-preview">
         <div className="mirai-preview-top"><span className="mirai-preview-dot" /> FROM SOURCE TO EVIDENCE <span>01 → 05</span></div>

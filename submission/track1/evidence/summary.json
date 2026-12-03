@@ -1,0 +1,292 @@
+{
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "baseline_other": [
+    "tests/test_chain.py::test_group_chaining",
+    "tests/test_termui.py::test_editor_windows_path_normalization[plain notepad]",
+    "tests/test_termui.py::test_editor_windows_path_normalization[quoted path with flag]",
+    "tests/test_termui.py::test_getchar_special_key_windows[\\x00-a]",
+    "tests/test_termui.py::test_getchar_special_key_windows[\\x00-b]",
+    "tests/test_termui.py::test_getchar_special_key_windows[\\xe0-c]",
+    "tests/test_termui.py::test_getchar_windows[False- ]",
+    "tests/test_termui.py::test_getchar_windows[False-H]",
+    "tests/test_termui.py::test_getchar_windows[False-\\u5b57]",
+    "tests/test_termui.py::test_getchar_windows[False-\\xc0]",
+    "tests/test_termui.py::test_getchar_windows[False-\\xe0H]",
+    "tests/test_termui.py::test_getchar_windows[False-\\xe0R]",
+    "tests/test_termui.py::test_getchar_windows[False-\\xe9]",
+    "tests/test_termui.py::test_getchar_windows[False-h]",
+    "tests/test_termui.py::test_getchar_windows[True- ]",
+    "tests/test_termui.py::test_getchar_windows[True-H]",
+    "tests/test_termui.py::test_getchar_windows[True-\\u5b57]",
+    "tests/test_termui.py::test_getchar_windows[True-\\xc0]",
+    "tests/test_termui.py::test_getchar_windows[True-\\xe0H]",
+    "tests/test_termui.py::test_getchar_windows[True-\\xe0R]",
+    "tests/test_termui.py::test_getchar_windows[True-\\xe9]",
+    "tests/test_termui.py::test_getchar_windows[True-h]",
+    "tests/test_termui.py::test_getchar_windows_exceptions[\\x03-KeyboardInterrupt]",
+    "tests/test_termui.py::test_getchar_windows_exceptions[\\x1a-EOFError]",
+    "tests/test_testing.py::test_capture_fd_windows_error"
+  ],
+  "baseline_passed": 2434,
+  "baseline_seconds": 7.29,
+  "harbor_version": "0.25.0",
+  "status": "qualified",
+  "tasks": {
+    "delimited-param-type": {
+      "mutation": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_invalid_items": "passed",
+          "tests/test_feature.py::test_one_token_with_custom_separator": "failed",
+          "tests/test_feature.py::test_pre_split_input_and_inner_type": "passed"
+        },
+        "feature_status": 1,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 0.6666666666666666,
+        "seconds": 7.831
+      },
+      "nop": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_invalid_items": "failed",
+          "tests/test_feature.py::test_one_token_with_custom_separator": "failed",
+          "tests/test_feature.py::test_pre_split_input_and_inner_type": "failed"
+        },
+        "feature_status": 1,
+        "harbor_reward": 0.0,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 0.0,
+        "seconds": 36.084,
+        "trial": "delimited-param-type__uEmT8ib"
+      },
+      "oracle": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_invalid_items": "passed",
+          "tests/test_feature.py::test_one_token_with_custom_separator": "passed",
+          "tests/test_feature.py::test_pre_split_input_and_inner_type": "passed"
+        },
+        "feature_status": 0,
+        "harbor_reward": 1.0,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 1.0,
+        "seconds": 45.38,
+        "trial": "delimited-param-type__wGZsov6"
+      }
+    },
+    "echo-output-terminator": {
+      "mutation": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_binary_terminator_preserves_message": "passed",
+          "tests/test_feature.py::test_mismatches_write_nothing": "passed",
+          "tests/test_feature.py::test_text_terminator_overrides_nl_and_strips_styles": "failed"
+        },
+        "feature_status": 1,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 0.6666666666666666,
+        "seconds": 8.593
+      },
+      "nop": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_binary_terminator_preserves_message": "failed",
+          "tests/test_feature.py::test_mismatches_write_nothing": "failed",
+          "tests/test_feature.py::test_text_terminator_overrides_nl_and_strips_styles": "failed"
+        },
+        "feature_status": 1,
+        "harbor_reward": 0.0,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 0.0,
+        "seconds": 41.28,
+        "trial": "echo-output-terminator__9w3yBxU"
+      },
+      "oracle": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_binary_terminator_preserves_message": "passed",
+          "tests/test_feature.py::test_mismatches_write_nothing": "passed",
+          "tests/test_feature.py::test_text_terminator_overrides_nl_and_strips_styles": "passed"
+        },
+        "feature_status": 0,
+        "harbor_reward": 1.0,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 1.0,
+        "seconds": 46.768,
+        "trial": "echo-output-terminator__74q7zji"
+      }
+    },
+    "group-registration-order": {
+      "mutation": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_alphabetic_order_remains_default": "passed",
+          "tests/test_feature.py::test_collection_order_and_precedence": "failed",
+          "tests/test_feature.py::test_help_completion_and_introspection": "passed"
+        },
+        "feature_status": 1,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 0.6666666666666666,
+        "seconds": 8.289
+      },
+      "nop": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_alphabetic_order_remains_default": "failed",
+          "tests/test_feature.py::test_collection_order_and_precedence": "failed",
+          "tests/test_feature.py::test_help_completion_and_introspection": "failed"
+        },
+        "feature_status": 1,
+        "harbor_reward": 0.0,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 0.0,
+        "seconds": 46.742,
+        "trial": "group-registration-order__8efhPDL"
+      },
+      "oracle": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_alphabetic_order_remains_default": "passed",
+          "tests/test_feature.py::test_collection_order_and_precedence": "passed",
+          "tests/test_feature.py::test_help_completion_and_introspection": "passed"
+        },
+        "feature_status": 0,
+        "harbor_reward": 1.0,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 1.0,
+        "seconds": 41.699,
+        "trial": "group-registration-order__yrL8j6J"
+      }
+    },
+    "inherited-parameter-source": {
+      "mutation": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_absent_sources_and_explicit_opt_out": "passed",
+          "tests/test_feature.py::test_nearest_source_wins_including_defaults": "failed",
+          "tests/test_feature.py::test_nested_command_reads_root_environment_source": "failed"
+        },
+        "feature_status": 1,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 0.3333333333333333,
+        "seconds": 8.414
+      },
+      "nop": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_absent_sources_and_explicit_opt_out": "failed",
+          "tests/test_feature.py::test_nearest_source_wins_including_defaults": "failed",
+          "tests/test_feature.py::test_nested_command_reads_root_environment_source": "failed"
+        },
+        "feature_status": 1,
+        "harbor_reward": 0.0,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 0.0,
+        "seconds": 46.978,
+        "trial": "inherited-parameter-source__7zTPSsm"
+      },
+      "oracle": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_absent_sources_and_explicit_opt_out": "passed",
+          "tests/test_feature.py::test_nearest_source_wins_including_defaults": "passed",
+          "tests/test_feature.py::test_nested_command_reads_root_environment_source": "passed"
+        },
+        "feature_status": 0,
+        "harbor_reward": 1.0,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 1.0,
+        "seconds": 36.581,
+        "trial": "inherited-parameter-source__jydR7Me"
+      }
+    },
+    "path-home-expansion": {
+      "mutation": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_expand_before_validation_and_report_original_input": "passed",
+          "tests/test_feature.py::test_expanded_executable_is_checked": "passed",
+          "tests/test_feature.py::test_literal_mode_dash_and_bytes": "failed"
+        },
+        "feature_status": 1,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 0.6666666666666666,
+        "seconds": 8.659
+      },
+      "nop": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_expand_before_validation_and_report_original_input": "failed",
+          "tests/test_feature.py::test_expanded_executable_is_checked": "failed",
+          "tests/test_feature.py::test_literal_mode_dash_and_bytes": "failed"
+        },
+        "feature_status": 1,
+        "harbor_reward": 0.0,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 0.0,
+        "seconds": 48.141,
+        "trial": "path-home-expansion__bnjGyRD"
+      },
+      "oracle": {
+        "failed_regression": [],
+        "feature": {
+          "tests/test_feature.py::test_expand_before_validation_and_report_original_input": "passed",
+          "tests/test_feature.py::test_expanded_executable_is_checked": "passed",
+          "tests/test_feature.py::test_literal_mode_dash_and_bytes": "passed"
+        },
+        "feature_status": 0,
+        "harbor_reward": 1.0,
+        "original_tests_intact": true,
+        "regression_expected": 2434,
+        "regression_ok": true,
+        "regression_passed": 2434,
+        "reward": 1.0,
+        "seconds": 41.227,
+        "trial": "path-home-expansion__cbwAgKr"
+      }
+    }
+  },
+  "upstream_main_checked": "08b803cf32ceb2ae6a772c62d5da42757a897d44"
+}

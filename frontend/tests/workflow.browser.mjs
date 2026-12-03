@@ -13,8 +13,9 @@ if (!chrome) throw new Error('Usage: node tests/workflow.browser.mjs <Chrome or 
 const dist = resolve(distArg);
 const liveOrigin = process.env.CTF_BROWSER_API;
 const liveTask = process.env.CTF_BROWSER_TASK_ID;
-if (liveOrigin && (!/^http:\/\/127\.0\.0\.1:[0-9]{1,5}$/.test(liveOrigin) || !liveTask)) {
-  throw new Error('The live smoke test requires a loopback API origin and an exact task ID.');
+const liveCookie = process.env.CTF_BROWSER_COOKIE;
+if (liveOrigin && (!/^http:\/\/127\.0\.0\.1:[0-9]{1,5}$/.test(liveOrigin) || !liveTask || !liveCookie)) {
+  throw new Error('The live smoke test requires a loopback API origin, exact task ID and authenticated session cookie.');
 }
 const clock = new Date().toISOString();
 const snapshot = {
@@ -72,6 +73,8 @@ let taskSaved = false;
 let revision = 0;
 let job = null;
 const calls = [];
+const fixtureAccount = { uid: "browser-fixture", email: "fixture@example.test", displayName: "Fixture" };
+let signedIn = false;
 const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg' };
 
 const server = createServer(async (request, response) => {
@@ -80,12 +83,20 @@ const server = createServer(async (request, response) => {
   try {
     if (liveOrigin && /^\/(auth|health|tasks|projects|snapshots|history|jobs)(\/|$)/.test(pathname)) {
       if (request.method !== 'GET') return json({ detail: 'The evidence smoke test is read only.' }, 405);
-      const upstream = await fetch(liveOrigin + request.url);
+      const upstream = await fetch(liveOrigin + request.url, { headers: { cookie: liveCookie } });
       response.writeHead(upstream.status, { 'Content-Type': upstream.headers.get('content-type') || 'text/plain' });
       return response.end(Buffer.from(await upstream.arrayBuffer()));
     }
     if (pathname === '/health') return json({ status: 'healthy' });
-    if (pathname === '/auth/session') return json({ required: false });
+    if (pathname === '/auth/session') {
+      if (request.method === 'DELETE') signedIn = false;
+      return json(signedIn ? { signed_in: true, user: fixtureAccount } : { signed_in: false });
+    }
+    if (pathname === '/auth/register' || pathname === '/auth/login') {
+      assert.equal(request.headers['x-mirai-request'], '1');
+      signedIn = true;
+      return json({ signed_in: true, user: fixtureAccount }, pathname.endsWith('register') ? 201 : 200);
+    }
     if (pathname === '/projects') return json({ projects: project ? [{ id: 'project', name: snapshot.project_name, snapshot }] : [] });
     if (pathname === '/snapshots/' + snapshot.snapshot_id) return json(snapshot);
     if (pathname === '/tasks/analyze/github' && request.method === 'POST') { project = true; return json(snapshot); }
@@ -183,7 +194,7 @@ try {
     socket.send(JSON.stringify({ id, method, params }));
   });
   const evaluate = async expression => {
-    const result = await cdp('Runtime.evaluate', { expression, returnByValue: true });
+    const result = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
     return result.result.value;
   };
@@ -226,12 +237,15 @@ try {
   assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true, 'Landing fits mobile viewport');
   await capture('mirai-landing-mobile.png');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1365, height: 960, deviceScaleFactor: 1, mobile: false });
-  await click('Open dashboard');
+  await click(liveOrigin ? 'Open dashboard' : 'Sign in');
   if (liveOrigin) {
     await shown('Allow opting out of URL-safe token compression');
     await shown('VALIDATED');
     await capture('phase8-dashboard.png');
-    await evaluate('localStorage.setItem("ctf.selection.v1", ' + JSON.stringify(JSON.stringify({ task: liveTask })) + ')');
+    await evaluate(`(async () => {
+      const { user } = await fetch('/auth/session').then(r => r.json());
+      localStorage.setItem('ctf.selection.v1.' + user.uid, ${JSON.stringify(JSON.stringify({ task: liveTask }))});
+    })()`);
     await cdp('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/validation' });
     await shown('Overall Verdict: VALIDATED');
     await shown('Negative controls');
@@ -243,8 +257,24 @@ try {
     await shown('Reward 1');
     await shown('Reward 0');
     await capture('phase8-harbor-controls.png');
-    console.log('PASS: real SQLite-backed task, validation after reload, and Harbor rewards in the dashboard.');
+    console.log('PASS: persisted task, validation after reload, and Harbor rewards in the dashboard.');
   } else {
+  const fillCredentials = async () => evaluate(`(() => {
+    document.querySelector('input[name="email"]').value = 'fixture@example.test';
+    document.querySelector('input[name="password"]').value = 'fixture-pass-123';
+  })()`);
+  await shown('Sign in to MIRAI');
+  await capture('mirai-sign-in.png');
+  await click('Create an account');
+  await shown('Create your MIRAI account');
+  await capture('mirai-registration.png');
+  await fillCredentials();
+  await click('Create account');
+  await shown('No tasks match');
+  await click('Sign out');
+  await shown('Sign in to MIRAI');
+  await fillCredentials();
+  await click('Sign in');
   await shown('No tasks match');
   await click('New project');
   await click('Public GitHub URL');
@@ -278,14 +308,20 @@ try {
   await click('Download package');
   await shown('Download started.');
   await click('Agent Evaluation');
-  await click('Run controls');
+  await shown('Run type');
+  await evaluate(`(() => {
+    const select = [...document.querySelectorAll('select')].find(el => [...el.options].some(option => option.value === 'control'));
+    select.value = 'control';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await click('Run Harbor controls');
   await shown('Synthetic evaluation fixture.');
   await click('Dashboard');
   await shown(task.title);
   await shown('VALIDATED');
   await capture('phase7-dashboard-fixture.png');
   assert.deepEqual(calls, ['solution', 'tests', 'validation', 'export', 'download', 'evaluation']);
-  console.log('PASS: MIRAI landing, About, mobile layout, public navigation, repository analysis, generation, solution, coverage, validation reload, logs, export, evaluation and dashboard.');
+  console.log('PASS: MIRAI landing, About, mobile layout, registration, sign-in, sign-out, repository analysis, generation, solution, coverage, validation reload, logs, export, evaluation and dashboard.');
   }
 } finally {
   socket?.close();

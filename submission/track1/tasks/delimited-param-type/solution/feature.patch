@@ -1,0 +1,52 @@
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -56,6 +56,7 @@
+ from .types import BOOL as BOOL
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
++from .types import Delimited as Delimited
+ from .types import File as File
+ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1308,6 +1308,39 @@
+         )
+ 
+ 
++class Delimited(ParamType[tuple[t.Any, ...]]):
++    """Convert one delimited token or a pre-split default to typed items."""
++
++    name = "delimited"
++
++    def __init__(
++        self, item_type: type[t.Any] | ParamType[t.Any], *, separator: str = ","
++    ) -> None:
++        if not separator:
++            raise ValueError("separator must not be empty")
++        self.item_type = convert_type(item_type)
++        self.separator = separator
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> tuple[t.Any, ...]:
++        if isinstance(value, str):
++            items = value.split(self.separator)
++        elif isinstance(value, (list, tuple)):
++            items = value
++        else:
++            self.fail(_("Expected text, a list, or a tuple."), param, ctx)
++
++        converted = []
++        for item in items:
++            if isinstance(item, str):
++                item = item.strip()
++                if not item:
++                    self.fail(_("Delimited items must not be empty."), param, ctx)
++            converted.append(self.item_type(item, param, ctx))
++        return tuple(converted)
++
++
+ def _guess_type(
+     ty: type[t.Any] | ParamType[t.Any] | None,
+     default: t.Any | None,

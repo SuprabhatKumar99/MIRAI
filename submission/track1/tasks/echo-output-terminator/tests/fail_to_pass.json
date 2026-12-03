@@ -1,0 +1,5 @@
+[
+  "tests/test_feature.py::test_text_terminator_overrides_nl_and_strips_styles",
+  "tests/test_feature.py::test_binary_terminator_preserves_message",
+  "tests/test_feature.py::test_mismatches_write_nothing"
+]

@@ -1,0 +1,7 @@
+/track1/Dockerfile text eol=lf whitespace=-blank-at-eof
+/track1/*.py text eol=lf
+/track1/verifier.py whitespace=-blank-at-eof
+/submission/track1/tasks/** text eol=lf whitespace=-blank-at-eof,-blank-at-eol
+/submission/track1/evidence/** whitespace=-blank-at-eof,-blank-at-eol
+/submission/track1/**/*.zip binary
+/submission/track1/walkthrough.mp4 binary

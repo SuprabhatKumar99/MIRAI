@@ -1,0 +1,33 @@
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1115,8 +1115,11 @@
+         allow_dash: bool = False,
+         path_type: type[_PathT_co] | None = None,
+         executable: bool = False,
++        *,
++        expand_user: bool = False,
+     ) -> None:
+         self.exists = exists
++        self.expand_user = expand_user
+         self.file_okay = file_okay
+         self.dir_okay = dir_okay
+         self.readable = readable
+@@ -1170,6 +1173,8 @@
+         is_dash = self.file_okay and self.allow_dash and rv == dash
+ 
+         if not is_dash:
++            if self.expand_user:
++                rv = os.path.expanduser(rv)
+             if self.resolve_path:
+                 rv = os.path.realpath(rv)
+ 
+@@ -1221,7 +1226,8 @@
+                     ctx,
+                 )
+ 
+-            if self.executable and not os.access(value, os.X_OK):
++            executable_path = rv if self.expand_user else value
++            if self.executable and not os.access(executable_path, os.X_OK):
+                 self.fail(
+                     _("{name} {filename!r} is not executable.").format(
+                         name=self.name.title(), filename=format_filename(value)
