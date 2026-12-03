@@ -80,7 +80,7 @@ export const NewProjectPage: React.FC = () => {
       />
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '20px' }}>
         <button
           onClick={() => setActiveTab('upload')}
           className={`btn ${activeTab === 'upload' ? 'btn-primary' : 'btn-secondary'}`}
@@ -98,7 +98,7 @@ export const NewProjectPage: React.FC = () => {
       </div>
 
       {/* Ingestion Form Card */}
-      <div className="card" style={{ padding: '24px', marginBottom: '28px' }}>
+      <div className="card workflow-panel" style={{ marginBottom: '24px' }}>
         {activeTab === 'upload' ? (
           <div>
             <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)', marginBottom: '6px' }}>
@@ -218,7 +218,7 @@ export const NewProjectPage: React.FC = () => {
           </div>
 
           {/* Quick Metrics Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', marginBottom: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))', gap: '12px', marginBottom: '24px' }}>
             <div style={{ padding: '12px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border-default)' }}>
               <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>PRIMARY LANGUAGE</div>
               <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', marginTop: '2px' }}>
@@ -281,7 +281,7 @@ export const NewProjectPage: React.FC = () => {
                   overflowY: 'auto',
                   lineHeight: 1.6,
                   whiteSpace: 'pre-wrap',
-                  backgroundColor: '#ffffff',
+                  backgroundColor: 'var(--bg-card)',
                 }}
               >
                 {repoAnalysis.readme_summary || 'No README file detected in codebase.'}

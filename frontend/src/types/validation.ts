@@ -35,6 +35,13 @@ export interface TestExecutionResult {
   individual_cases?: Array<Record<string, unknown>>;
 }
 
+export interface AutoRepairSummary {
+  diagnosis: string;
+  repaired_target: 'solution' | 'tests' | 'both';
+  source_validation_id: string;
+  repaired_at: string;
+}
+
 export interface ValidationReport {
   id: string;
   task_id: string;
@@ -60,6 +67,7 @@ export interface ValidationReport {
   overall_verdict: OverallVerdict;
   rejection_reasons: string[];
   execution_duration_ms: number;
+  auto_repair?: AutoRepairSummary | null;
   created_at: string;
 }
 

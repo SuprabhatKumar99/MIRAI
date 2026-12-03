@@ -9,21 +9,29 @@ import {
   CheckSquare,
   ShieldCheck,
   ChartNoAxesCombined,
+  Trophy,
   Package,
   Settings,
   ChevronLeft,
   ChevronRight,
+  X,
 } from 'lucide-react';
 import { useProject } from '../context/ProjectContext';
 
 interface AppSidebarProps {
   isCollapsed: boolean;
+  isMobile?: boolean;
+  isOpen?: boolean;
   onToggleCollapse: () => void;
+  onCloseMobile?: () => void;
 }
 
 export const AppSidebar: React.FC<AppSidebarProps> = ({
   isCollapsed,
+  isMobile = false,
+  isOpen = true,
   onToggleCollapse,
+  onCloseMobile,
 }) => {
   const { repoAnalysis, task, solution, testSuite, validationReport } = useProject();
 
@@ -66,23 +74,38 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       icon: Package,
     },
     { name: 'Agent Evaluation', path: '/evaluation', icon: ChartNoAxesCombined },
+    { name: 'Model Leaderboard', path: '/leaderboard', icon: Trophy },
     { name: 'Settings', path: '/settings', icon: Settings },
   ];
 
+  const collapsed = isMobile ? false : isCollapsed;
+
   return (
     <aside
+      aria-label="Workspace navigation"
+      aria-hidden={isMobile && !isOpen ? true : undefined}
       style={{
-        width: isCollapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)',
+        width: isMobile
+          ? 'min(284px, 84vw)'
+          : collapsed
+            ? 'var(--sidebar-collapsed-width)'
+            : 'var(--sidebar-width)',
         backgroundColor: 'var(--bg-sidebar)',
         borderRight: '1px solid var(--border-default)',
         display: 'flex',
         flexDirection: 'column',
-        transition: 'width 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+        transition: isMobile
+          ? 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
+          : 'width 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
         flexShrink: 0,
-        height: '100vh',
-        position: 'sticky',
+        height: isMobile ? '100dvh' : '100vh',
+        position: isMobile ? 'fixed' : 'sticky',
         top: 0,
-        zIndex: 50,
+        left: 0,
+        transform: isMobile ? (isOpen ? 'translateX(0)' : 'translateX(-105%)') : 'none',
+        boxShadow: isMobile && isOpen ? 'var(--shadow-lg)' : 'none',
+        zIndex: isMobile ? 70 : 50,
+        pointerEvents: isMobile && !isOpen ? 'none' : 'auto',
       }}
     >
       {/* Brand Header */}
@@ -91,27 +114,82 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           height: 'var(--topbar-height)',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: isCollapsed ? 'center' : 'space-between',
-          padding: isCollapsed ? '0' : '0 16px',
+          justifyContent: collapsed ? 'center' : 'space-between',
+          padding: collapsed ? '0' : '0 16px',
           borderBottom: '1px solid var(--border-default)',
+          flexShrink: 0,
         }}
       >
-        <Link to="/" aria-label="MIRAI home" style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-          <img src="/mirai-logo.jpg" alt="MIRAI" width={isCollapsed ? 30 : 44} height={isCollapsed ? 30 : 44} style={{ objectFit: 'contain', flexShrink: 0 }} />
-          {!isCollapsed && <div>
-            <div style={{ fontSize: '15px', fontWeight: 750, letterSpacing: '.06em', color: '#08254a', lineHeight: 1.2 }}>MIRAI</div>
-            <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Coding evaluation workspace</div>
-          </div>}
+        <Link
+          to="/"
+          aria-label="MIRAI home"
+          onClick={() => isMobile && onCloseMobile?.()}
+          style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}
+        >
+          <img
+            src="/mirai-logo.jpg"
+            alt="MIRAI"
+            width={collapsed ? 30 : 36}
+            height={collapsed ? 30 : 36}
+            style={{
+              objectFit: 'contain',
+              flexShrink: 0,
+              borderRadius: '8px',
+              backgroundColor: '#ffffff',
+              padding: '2px',
+            }}
+          />
+          {!collapsed && (
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: '15px',
+                  fontWeight: 750,
+                  letterSpacing: '.06em',
+                  color: 'var(--brand-wordmark)',
+                  lineHeight: 1.2,
+                }}
+              >
+                MIRAI
+              </div>
+              <div
+                style={{
+                  fontSize: '10px',
+                  color: 'var(--text-muted)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                Coding evaluation workspace
+              </div>
+            </div>
+          )}
         </Link>
 
-        <button
-          onClick={onToggleCollapse}
-          className="btn btn-subtle"
-          style={{ padding: '6px', borderRadius: 'var(--radius-sm)' }}
-          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {isCollapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
-        </button>
+        {isMobile ? (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="btn btn-subtle"
+            style={{ minWidth: '40px', minHeight: '40px', padding: '8px', borderRadius: 'var(--radius-sm)' }}
+            aria-label="Close navigation menu"
+            title="Close menu"
+          >
+            <X size={18} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="btn btn-subtle"
+            style={{ padding: '6px', borderRadius: 'var(--radius-sm)' }}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+          </button>
+        )}
       </div>
 
       {/* Navigation List */}
@@ -121,8 +199,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           padding: '12px 8px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '2px',
+          gap: isMobile ? '4px' : '2px',
           overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
         }}
       >
         {navigation.map((item) => {
@@ -132,22 +211,24 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             <NavLink
               key={item.path}
               to={item.path}
+              onClick={() => isMobile && onCloseMobile?.()}
               style={({ isActive }) => ({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '12px',
-                padding: isCollapsed ? '9px 0' : '9px 12px',
-                justifyContent: isCollapsed ? 'center' : 'flex-start',
+                padding: collapsed ? '9px 0' : isMobile ? '11px 12px' : '9px 12px',
+                minHeight: isMobile ? '44px' : undefined,
+                justifyContent: collapsed ? 'center' : 'flex-start',
                 borderRadius: 'var(--radius-md)',
-                fontSize: '13px',
+                fontSize: isMobile ? '14px' : '13px',
                 fontWeight: isActive ? 600 : 500,
                 color: isActive ? 'var(--accent-primary)' : 'var(--text-secondary)',
                 backgroundColor: isActive ? 'var(--accent-primary-light)' : 'transparent',
                 textDecoration: 'none',
                 position: 'relative',
-                transition: 'all 0.1s ease',
+                transition: 'background-color 0.15s ease, color 0.15s ease',
               })}
-              title={isCollapsed ? item.name : undefined}
+              title={collapsed ? item.name : undefined}
             >
               {({ isActive }) => (
                 <>
@@ -158,18 +239,26 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                       flexShrink: 0,
                     }}
                   />
-                  {!isCollapsed && (
-                    <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {!collapsed && (
+                    <span
+                      style={{
+                        flex: 1,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
                       {item.name}
                     </span>
                   )}
-                  {!isCollapsed && item.hasData && (
+                  {!collapsed && item.hasData && (
                     <div
                       style={{
                         width: '6px',
                         height: '6px',
                         borderRadius: 'var(--radius-full)',
                         backgroundColor: 'var(--accent-primary)',
+                        flexShrink: 0,
                       }}
                       title="Data available"
                     />
@@ -182,7 +271,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       </nav>
 
       {/* Active Project Footer in Sidebar */}
-      {!isCollapsed && repoAnalysis && (
+      {!collapsed && repoAnalysis && (
         <div
           style={{
             padding: '12px 14px',
@@ -191,12 +280,28 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             backgroundColor: 'var(--bg-muted)',
             border: '1px solid var(--border-default)',
             fontSize: '11px',
+            flexShrink: 0,
           }}
         >
-          <div style={{ color: 'var(--text-muted)', marginBottom: '2px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <div
+            style={{
+              color: 'var(--text-muted)',
+              marginBottom: '2px',
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+            }}
+          >
             Active Repo
           </div>
-          <div style={{ fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div
+            style={{
+              fontWeight: 600,
+              color: 'var(--text-primary)',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
             {repoAnalysis.project_name}
           </div>
           <div style={{ color: 'var(--text-secondary)', fontSize: '10px' }}>
@@ -207,4 +312,3 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     </aside>
   );
 };
-

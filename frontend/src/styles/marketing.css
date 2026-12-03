@@ -56,7 +56,103 @@
 .mirai-footer { border-top: 1px solid #e6ecf3; max-width: 1220px; margin: auto; padding: 36px 40px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 30px; }.mirai-wordmark { font-size: 24px; font-weight: 750; letter-spacing: .06em; }.mirai-wordmark span { color: #ffc300; }.mirai-footer p { color: #7b8ba0; font-size: 11px; }.mirai-footer nav { gap: 22px; font-size: 12px; }
 .mirai-about-hero { padding-top: 75px; padding-bottom: 70px; }.mirai-about-hero .mirai-lead { max-width: 720px; }.mirai-about-story { display: grid; grid-template-columns: 1fr 1.5fr; gap: 70px; align-items: center; }.mirai-about-story > img { max-width: 100%; height: auto; margin: auto; }.mirai-about-story p:not(.mirai-eyebrow) { color: #62768e; margin-top: 20px; }.mirai-feature-grid.about { margin-top: 35px; }.mirai-about-scope { display: grid; grid-template-columns: 1fr 1fr; gap: 100px; }.mirai-about-scope p:not(.mirai-eyebrow) { color: #abc0d7; margin-top: 20px; font-size: 14px; }.mirai-about-scope h3 { margin-top: 24px; }.mirai-about-scope h3:first-child { margin-top: 0; }
 .mirai-skip { position: absolute; top: -100px; left: 20px; z-index: 100; background: white; padding: 12px; }.mirai-skip:focus { top: 10px; }
-@media (max-width: 1000px) { .mirai-hero { gap: 30px; }.mirai-actions { gap: 18px; }.mirai-evidence { gap: 45px; }.mirai-steps { gap: 23px; }.mirai-feature { padding: 22px; }.mirai-about-scope { gap: 50px; } }
-@media (max-width: 760px) { .marketing .mirai-container { padding-left: 24px; padding-right: 24px; }.mirai-header { padding: 10px 24px; gap: 16px; flex-wrap: wrap; }.mirai-header nav { order: 3; justify-content: center; width: 100%; padding-bottom: 10px; gap: 28px; }.mirai-hero { grid-template-columns: 1fr; padding-top: 42px; padding-bottom: 50px; gap: 42px; }.mirai-preview { transform: none; max-width: 480px; width: 100%; margin: auto; }.mirai-principles { justify-content: start; gap: 12px 25px; }.mirai-section { padding-top: 58px; padding-bottom: 58px; }.mirai-section-heading { flex-direction: column; align-items: start; gap: 20px; }.mirai-feature-grid { grid-template-columns: repeat(2, 1fr); }.mirai-steps { grid-template-columns: repeat(2, 1fr); }.mirai-evidence, .mirai-about-story, .mirai-about-scope { grid-template-columns: 1fr; gap: 30px; }.marketing .mirai-cta { margin: 10px 20px 45px; flex-direction: column; align-items: start; }.mirai-footer { padding: 30px 24px; }.mirai-about-hero { padding-top: 45px; padding-bottom: 40px; }.mirai-about-story > img { max-width: 220px; }.mirai-workflow { padding-top: 52px; padding-bottom: 45px; } }
-@media (max-width: 430px) { .mirai-feature-grid { grid-template-columns: 1fr; }.marketing h1 { font-size: 38px; }.mirai-header .mirai-button.small { padding: 11px 13px; font-size: 12px; }.mirai-steps { grid-template-columns: 1fr; gap: 24px; }.mirai-lead { font-size: 15px; }.mirai-pipeline { padding: 12px 5px; gap: 0; }.mirai-pipeline strong { font-size: 9px; }.mirai-footer { flex-direction: column; align-items: start; } }
+@media (max-width: 1000px) {
+  .mirai-hero { gap: 30px; }
+  .mirai-actions { gap: 18px; }
+  .mirai-evidence { gap: 45px; }
+  .mirai-steps { gap: 23px; }
+  .mirai-feature { padding: 22px; }
+  .mirai-about-scope { gap: 50px; }
+}
+@media (max-width: 760px) {
+  .marketing .mirai-container { padding-left: 18px; padding-right: 18px; }
+  .mirai-header { min-height: 68px; padding: 10px 18px; gap: 12px 16px; flex-wrap: wrap; }
+  .mirai-brand img { width: 52px; height: 50px; }
+  .mirai-header nav { order: 3; justify-content: space-between; width: 100%; padding: 6px 0 4px; gap: 16px; border-top: 1px solid rgba(148, 163, 184, 0.22); }
+  .mirai-header nav a { padding: 8px 4px; min-height: 40px; display: inline-flex; align-items: center; }
+  .mirai-hero { grid-template-columns: 1fr; padding-top: 28px; padding-bottom: 42px; gap: 32px; }
+  .mirai-preview { transform: none; max-width: 480px; width: 100%; margin: auto; }
+  .mirai-principles { justify-content: start; gap: 10px 20px; padding: 18px; }
+  .mirai-section { padding-top: 48px; padding-bottom: 48px; }
+  .mirai-section-heading { flex-direction: column; align-items: start; gap: 14px; margin-bottom: 28px; }
+  .mirai-feature-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .mirai-steps { grid-template-columns: repeat(2, 1fr); gap: 22px; margin-top: 32px; }
+  .mirai-evidence, .mirai-about-story, .mirai-about-scope { grid-template-columns: 1fr; gap: 28px; }
+  .marketing .mirai-cta { margin: 8px 16px 40px; padding: 28px 20px; flex-direction: column; align-items: stretch; }
+  .marketing .mirai-cta .mirai-button { width: 100%; }
+  .mirai-footer { padding: 28px 18px; gap: 18px; }
+  .mirai-footer nav { flex-wrap: wrap; gap: 12px 20px; }
+  .mirai-about-hero { padding-top: 36px; padding-bottom: 32px; }
+  .mirai-about-story > img { max-width: 200px; }
+  .mirai-workflow { padding-top: 44px; padding-bottom: 40px; }
+}
+@media (max-width: 480px) {
+  .mirai-feature-grid { grid-template-columns: 1fr; }
+  .marketing h1 { font-size: 32px; }
+  .marketing h2 { font-size: 25px; }
+  .mirai-header .mirai-button.small { padding: 10px 13px; font-size: 12.5px; min-height: 40px; }
+  .mirai-actions { flex-direction: column; align-items: stretch; gap: 14px; }
+  .mirai-actions .mirai-button { width: 100%; min-height: 46px; }
+  .mirai-actions .mirai-text-link { justify-content: center; min-height: 42px; }
+  .mirai-steps { grid-template-columns: 1fr; gap: 20px; }
+  .mirai-lead { font-size: 15px; }
+  .mirai-pipeline { grid-template-columns: repeat(2, 1fr); padding: 12px; gap: 10px; }
+  .mirai-pipeline > div { border-right: none; border-bottom: 1px solid rgba(148, 163, 184, 0.22); padding: 0 0 8px 0; }
+  .mirai-pipeline > div:last-child { border-bottom: none; padding-bottom: 0; grid-column: 1 / -1; }
+  .mirai-pipeline strong { font-size: 11px; }
+  .mirai-footer { flex-direction: column; align-items: start; }
+}
 @media (prefers-reduced-motion: reduce) { .marketing .mirai-button { transition: none; }.marketing .mirai-button:hover { transform: none; } }
+
+.mirai-header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.mirai-brand img { border-radius: 10px; }
+
+/* Dark mode for marketing pages: light-black + neutral grey + crisp white + accents where needed */
+:root.dark .marketing { --mirai-navy: #f5f5f7; --mirai-blue: #6ea8ff; color: #f5f5f7; background: #121214; }
+:root.dark .marketing a:focus-visible { outline-color: #818cf8; }
+:root.dark .mirai-brand img { background: #ffffff; padding: 3px; }
+:root.dark .mirai-header nav a { color: #b5b5c0; }
+:root.dark .mirai-header nav a:hover,
+:root.dark .mirai-header nav a.active,
+:root.dark .mirai-footer a:hover { color: #ffffff; }
+:root.dark .marketing .mirai-button { background: #f5f5f7; color: #121214; }
+:root.dark .marketing .mirai-button:hover { background: #e2e2e8; }
+:root.dark .mirai-eyebrow { color: #9c9ca9; }
+:root.dark .marketing h1 em { color: #6ea8ff; }
+:root.dark .mirai-lead,
+:root.dark .mirai-section-heading > p,
+:root.dark .mirai-feature p,
+:root.dark .mirai-cta p:last-child,
+:root.dark .mirai-about-story p:not(.mirai-eyebrow) { color: #b5b5c0; }
+:root.dark .mirai-text-link { color: #6ea8ff; }
+:root.dark .mirai-hero-note,
+:root.dark .mirai-footer p { color: #8b8b98; }
+:root.dark .mirai-preview { border-color: #2e2e36; background: #1b1b1f; box-shadow: 0 24px 65px rgba(0, 0, 0, 0.55); }
+:root.dark .mirai-preview-top { color: #9c9ca9; border-bottom-color: #2a2a32; }
+:root.dark .mirai-logo-panel img { background: #ffffff; border-radius: 12px; padding: 10px; }
+:root.dark .mirai-logo-panel p { color: #b5b5c0; }
+:root.dark .mirai-pipeline { border-top-color: #2a2a32; background: #16161a; }
+:root.dark .mirai-pipeline > div { border-right-color: #2a2a32; }
+:root.dark .mirai-pipeline span { color: #8b8b98; }
+:root.dark .mirai-pipeline strong { color: #f5f5f7; }
+:root.dark .mirai-preview-foot { color: #9c9ca9; }
+:root.dark .mirai-principles { border-top-color: #26262e; border-bottom-color: #26262e; background: #161619; color: #b5b5c0; }
+:root.dark .mirai-feature { border-color: #2c2c34; background: #1b1b1f; }
+:root.dark .mirai-icon.blue { color: #7cb2ff; background: rgba(59, 130, 246, 0.14); }
+:root.dark .mirai-icon.green { color: #4ade80; background: rgba(34, 197, 94, 0.14); }
+:root.dark .mirai-icon.yellow { color: #fbbf24; background: rgba(245, 158, 11, 0.14); }
+:root.dark .mirai-icon.red { color: #f87171; background: rgba(239, 68, 68, 0.14); }
+:root.dark .mirai-workflow { background: #18181c; border-top: 1px solid #2a2a32; border-bottom: 1px solid #2a2a32; color: #f5f5f7; }
+:root.dark .mirai-workflow .mirai-eyebrow { color: #9c9ca9; }
+:root.dark .mirai-step-number { border-top-color: #34343f; color: #fbbf24; }
+:root.dark .mirai-steps p,
+:root.dark .mirai-runtime-note,
+:root.dark .mirai-about-scope p:not(.mirai-eyebrow) { color: #b5b5c0; }
+:root.dark .mirai-runtime-note { border-top-color: #34343f; }
+:root.dark .mirai-evidence li { border-bottom-color: #2c2c34; color: #e4e4ec; }
+:root.dark .mirai-evidence li svg { color: #4ade80; }
+:root.dark .marketing .mirai-cta { background: #1b1b1f; border: 1px solid #2e2e36; }
+:root.dark .mirai-footer { border-top-color: #2a2a32; }
+:root.dark .mirai-about-story > img { background: #ffffff; border-radius: 14px; padding: 12px; }
+:root.dark .mirai-skip { background: #1b1b1f; color: #f5f5f7; border: 1px solid #44444f; }
+

@@ -30,7 +30,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
       style={{
         overflow: 'hidden',
         border: '1px solid var(--border-default)',
-        backgroundColor: '#fafafa',
+        backgroundColor: 'var(--bg-code)',
       }}
     >
       {/* File / language header */}
@@ -39,28 +39,41 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '8px 14px',
+          flexWrap: 'wrap',
+          gap: '8px',
+          padding: '8px 12px',
           borderBottom: '1px solid var(--border-default)',
-          backgroundColor: '#f8fafc',
+          backgroundColor: 'var(--bg-code-header)',
           fontSize: '12px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
-          <FileCode size={14} style={{ color: 'var(--accent-primary)' }} />
-          <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-primary)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', minWidth: 0, flex: '1 1 160px' }}>
+          <FileCode size={14} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
+          <span
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontWeight: 500,
+              color: 'var(--text-primary)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+            title={filePath || undefined}
+          >
             {filePath || `snippet.${language === 'python' ? 'py' : language === 'typescript' ? 'ts' : 'txt'}`}
           </span>
           {language && (
-            <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', flexShrink: 0 }}>
               ({language})
             </span>
           )}
         </div>
 
         <button
+          type="button"
           onClick={handleCopy}
           className="btn btn-subtle"
-          style={{ padding: '4px 8px', fontSize: '11px', height: '26px' }}
+          style={{ padding: '4px 10px', fontSize: '11px', minHeight: '30px', flexShrink: 0 }}
           title="Copy code"
         >
           {copied ? (
@@ -82,12 +95,14 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
         style={{
           maxHeight,
           overflowY: 'auto',
+          overflowX: 'auto',
+          WebkitOverflowScrolling: 'touch',
           padding: '12px 0',
           fontFamily: 'var(--font-mono)',
-          fontSize: '12.5px',
+          fontSize: '12px',
           lineHeight: '1.6',
-          color: '#1e293b',
-          backgroundColor: '#ffffff',
+          color: 'var(--text-code)',
+          backgroundColor: 'var(--bg-code)',
           display: 'flex',
         }}
       >
@@ -96,11 +111,12 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           style={{
             userSelect: 'none',
             textAlign: 'right',
-            padding: '0 12px',
-            color: '#94a3b8',
-            borderRight: '1px solid #f1f5f9',
-            minWidth: '40px',
+            padding: '0 8px',
+            color: 'var(--text-muted)',
+            borderRight: '1px solid var(--border-subtle)',
+            minWidth: '34px',
             fontSize: '11px',
+            flexShrink: 0,
           }}
         >
           {lines.map((_, idx) => (
@@ -112,8 +128,9 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
         <pre
           style={{
             flex: 1,
+            minWidth: 0,
             margin: 0,
-            padding: '0 16px',
+            padding: '0 12px',
             overflowX: 'auto',
             fontFamily: 'inherit',
           }}

@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
+import { ThemeToggle } from '../components/ThemeToggle';
+import { useAuth } from '../context/AuthContext';
 import '../styles/marketing.css';
 
 export function PublicLayout() {
   const { pathname, hash } = useLocation();
+  const { user } = useAuth();
   useEffect(() => {
     document.title = pathname === '/about' ? 'About MIRAI' : 'MIRAI — Real repositories. Measurable AI.';
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -19,7 +22,12 @@ export function PublicLayout() {
         <Link to="/#workflow">How it works</Link>
         <NavLink to="/about">About</NavLink>
       </nav>
-      <Link className="mirai-button small" to="/dashboard">Open dashboard <ArrowUpRight size={16} /></Link>
+      <div className="mirai-header-actions">
+        <ThemeToggle compact />
+        <Link className="mirai-button small" to="/dashboard">
+          {user ? 'Open dashboard' : 'Sign in'} <ArrowUpRight size={16} />
+        </Link>
+      </div>
     </header>
     <main id="main-content"><Outlet /></main>
     <footer className="mirai-footer">

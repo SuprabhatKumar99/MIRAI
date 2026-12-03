@@ -21,7 +21,14 @@ export function WorkflowJob() {
     {loading && !task && <LoadingState message="Loading saved work…" />}
     {job && <section className="card workflow-panel job-panel" aria-label="Workflow job">
       <div className="workflow-row">
-        <strong>{job.kind === 'tests' ? 'Test suite' : job.kind.replace(/^./, c => c.toUpperCase())} job</strong>
+        <strong>
+          {job.kind === 'tests'
+            ? 'Test suite'
+            : job.kind === 'repair'
+              ? 'Auto-repair'
+              : job.kind.replace(/^./, c => c.toUpperCase())}{' '}
+          job
+        </strong>
         <span role="status"><StatusBadge status={job.cancel_requested && isActive(job) ? 'Cancel requested' : job.state} /></span>
         {isActive(job) && <button className="btn btn-secondary" disabled={canceling || job.cancel_requested} onClick={() => void cancel()}>
           {canceling ? 'Canceling…' : 'Cancel job'}

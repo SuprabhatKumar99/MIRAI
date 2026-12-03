@@ -2,13 +2,53 @@
  * Centralized API Client for MIRAI Backend.
  *
  * Configured via VITE_API_BASE_URL.
+ * Automatically attaches Firebase ID tokens for authenticated per-user isolation.
  * Supports typed JSON calls, multipart ZIP uploads, and binary ZIP archive downloads.
- * Never exposes AI secrets or keys in client code.
  */
 
+import { auth } from '../lib/firebase';
 import { ApiError } from '../types/api';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+const API_BASE_URL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(rawApiBase) ? '' : rawApiBase;
+
+async function buildAuthHeaders(existing?: HeadersInit, forceRefresh = false): Promise<Headers> {
+  const headers = new Headers(existing || {});
+  if (!headers.has('Authorization') && auth.currentUser) {
+    try {
+      const token = await auth.currentUser.getIdToken(forceRefresh);
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+    } catch {
+      // Proceed without token; server will respond with 401 if required.
+    }
+  }
+  return headers;
+}
+
+async function fetchWithAuthRetry(
+  url: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  const headers = await buildAuthHeaders(options.headers, false);
+  let response = await fetch(url, {
+    credentials: 'include',
+    ...options,
+    headers,
+  });
+
+  if (response.status === 401 && auth.currentUser && !new Headers(options.headers || {}).has('Authorization')) {
+    const refreshedHeaders = await buildAuthHeaders(options.headers, true);
+    response = await fetch(url, {
+      credentials: 'include',
+      ...options,
+      headers: refreshedHeaders,
+    });
+  }
+
+  return response;
+}
 
 async function parseResponseError(response: Response): Promise<ApiError> {
   if (response.status === 401) window.dispatchEvent(new Event('ctf:unauthorized'));
@@ -22,17 +62,23 @@ async function parseResponseError(response: Response): Promise<ApiError> {
       if (typeof data.detail === 'string') {
         detailMessage = data.detail;
       } else if (Array.isArray(data.detail)) {
-        // Pydantic validation error array
-        detailMessage = data.detail.map((err: { msg?: string; loc?: string[] }) => err.msg || 'Validation error').join(', ');
+        detailMessage = data.detail
+          .map((err: { msg?: string; loc?: string[] }) => err.msg || 'Validation error')
+          .join(', ');
       } else if (typeof data.message === 'string') {
         detailMessage = data.message;
       }
     }
   } catch {
-    // If not JSON, try text
     try {
-      const text = await response.text();
-      if (text) detailMessage = text;
+      const text = (await response.text()).trim();
+      if (text) {
+        if (/^<!doctype\s+html|^<html[\s>]/i.test(text)) {
+          detailMessage = `Server returned HTTP ${response.status}. Please retry in a moment.`;
+        } else {
+          detailMessage = text.slice(0, 400);
+        }
+      }
     } catch {
       // Keep default
     }
@@ -41,7 +87,10 @@ async function parseResponseError(response: Response): Promise<ApiError> {
   return {
     message: detailMessage,
     statusCode: response.status,
-    detail: typeof detailData === 'object' && detailData !== null ? (detailData as Record<string, unknown>) : detailMessage,
+    detail:
+      typeof detailData === 'object' && detailData !== null
+        ? (detailData as Record<string, unknown>)
+        : detailMessage,
   };
 }
 
@@ -57,8 +106,7 @@ export async function requestJson<T>(
   }
 
   try {
-    const response = await fetch(url, {
-      credentials: 'include',
+    const response = await fetchWithAuthRetry(url, {
       ...options,
       headers,
     });
@@ -88,12 +136,10 @@ export async function requestMultipart<T>(
   const url = `${API_BASE_URL}${endpoint}`;
 
   try {
-    const response = await fetch(url, {
-      credentials: 'include',
+    const response = await fetchWithAuthRetry(url, {
       method: 'POST',
       body: formData,
       signal,
-      // Note: Do NOT set Content-Type header; browser sets multipart/form-data boundary automatically
     });
 
     if (!response.ok) {
@@ -132,8 +178,7 @@ export async function requestBlob(
   }
 
   try {
-    const response = await fetch(url, {
-      credentials: 'include',
+    const response = await fetchWithAuthRetry(url, {
       ...options,
       headers,
     });
@@ -170,7 +215,7 @@ export async function requestBlob(
 }
 
 export async function requestText(endpoint: string, signal?: AbortSignal): Promise<string> {
-  const response = await fetch(API_BASE_URL + endpoint, { credentials: 'include', signal });
+  const response = await fetchWithAuthRetry(API_BASE_URL + endpoint, { signal });
   if (!response.ok) throw await parseResponseError(response);
   return response.text();
 }

@@ -9,12 +9,82 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
-import { LoadingState } from '../components/LoadingState';
+import { AgentProgressBar } from '../components/AgentProgressBar';
 import { ErrorState } from '../components/ErrorState';
 import { StatusBadge } from '../components/StatusBadge';
 import { useProject } from '../context/ProjectContext';
 import { taskService } from '../services/taskService';
 import { TaskDifficulty } from '../types/task';
+import type { JobProgressStep } from '../types/workflow';
+
+const CONTEXTUAL_PHASES = [
+  {
+    id: 'snapshot',
+    label: 'Inspecting repository snapshot & file manifest',
+    detail: 'Loading immutable commit metadata and source tree',
+    atMs: 0,
+    targetPct: 16,
+  },
+  {
+    id: 'context',
+    label: 'Preparing source context & architecture constraints',
+    detail: 'Selecting relevant modules while excluding protected tests',
+    atMs: 1400,
+    targetPct: 34,
+  },
+  {
+    id: 'gemini',
+    label: 'Synthesizing task specification with Gemini AI',
+    detail: 'Designing grounded problem statement and target file scope',
+    atMs: 3200,
+    targetPct: 68,
+  },
+  {
+    id: 'criteria',
+    label: 'Structuring requirements & acceptance criteria',
+    detail: 'Aligning verifiable requirements (REQ-*) and criteria (AC-*)',
+    atMs: 9500,
+    targetPct: 88,
+  },
+  {
+    id: 'persist',
+    label: 'Validating & saving task artifact',
+    detail: 'Waiting for final structured JSON response',
+    atMs: 16500,
+    targetPct: 94,
+  },
+];
+
+const STANDALONE_PHASES = [
+  {
+    id: 'params',
+    label: 'Preparing difficulty & category constraints',
+    detail: 'Configuring benchmark parameters',
+    atMs: 0,
+    targetPct: 20,
+  },
+  {
+    id: 'gemini',
+    label: 'Synthesizing coding task with Gemini AI',
+    detail: 'Generating specification and expected scope',
+    atMs: 1800,
+    targetPct: 64,
+  },
+  {
+    id: 'criteria',
+    label: 'Structuring requirements & acceptance criteria',
+    detail: 'Formatting verifiable requirements and criteria',
+    atMs: 7500,
+    targetPct: 88,
+  },
+  {
+    id: 'persist',
+    label: 'Saving task artifact',
+    detail: 'Waiting for final structured JSON response',
+    atMs: 14000,
+    targetPct: 94,
+  },
+];
 
 export const TaskGeneratorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -24,15 +94,64 @@ export const TaskGeneratorPage: React.FC = () => {
   const [category, setCategory] = useState<string>('backend');
   const [focusArea, setFocusArea] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
+  const [startedAtMs, setStartedAtMs] = useState<number | null>(null);
+  const [progressPct, setProgressPct] = useState(0);
+  const [activePhaseIdx, setActivePhaseIdx] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const inFlight = useRef<AbortController | null>(null);
   useEffect(() => () => inFlight.current?.abort(), []);
+
+  const phases = repoAnalysis ? CONTEXTUAL_PHASES : STANDALONE_PHASES;
+
+  useEffect(() => {
+    if (!isLoading || !startedAtMs) return;
+
+    const tick = () => {
+      const elapsed = Date.now() - startedAtMs;
+      let idx = 0;
+      for (let i = 0; i < phases.length; i++) {
+        if (elapsed >= phases[i].atMs) idx = i;
+      }
+      setActivePhaseIdx(idx);
+
+      const current = phases[idx];
+      const next = phases[idx + 1];
+      if (next) {
+        const span = Math.max(1, next.atMs - current.atMs);
+        const ratio = Math.min(1, (elapsed - current.atMs) / span);
+        const interpolated = current.targetPct + (next.targetPct - current.targetPct) * ratio * 0.85;
+        setProgressPct((prev) => Math.max(prev, Math.min(94, Math.round(interpolated))));
+      } else {
+        // Gentle asymptotic approach toward 95% if Gemini takes longer than 16s
+        const extra = elapsed - current.atMs;
+        const asymptotic = current.targetPct + (96 - current.targetPct) * (1 - Math.exp(-extra / 12000));
+        setProgressPct((prev) => Math.max(prev, Math.min(96, Math.round(asymptotic))));
+      }
+    };
+
+    tick();
+    const timer = window.setInterval(tick, 300);
+    return () => window.clearInterval(timer);
+  }, [isLoading, startedAtMs, phases]);
+
+  const handleCancel = () => {
+    if (!inFlight.current) return;
+    inFlight.current.abort();
+    inFlight.current = null;
+    setIsLoading(false);
+    setStartedAtMs(null);
+    setProgressPct(0);
+    setActivePhaseIdx(0);
+  };
 
   const handleGenerate = async () => {
     if (inFlight.current) return;
     const controller = new AbortController();
     inFlight.current = controller;
     setIsLoading(true);
+    setStartedAtMs(Date.now());
+    setProgressPct(8);
+    setActivePhaseIdx(0);
     setErrorMessage(null);
 
     try {
@@ -40,13 +159,17 @@ export const TaskGeneratorPage: React.FC = () => {
         // Contextual task generation grounded on analyzed repository
         const res = await taskService.generateTaskFromRepo({
           snapshot_id: repoAnalysis.snapshot_id ?? undefined,
+          repo_analysis: repoAnalysis,
           options: {
             difficulty,
             category,
             focus_area: focusArea.trim() || undefined,
           },
         }, controller.signal);
-        if (!controller.signal.aborted) setTask(res);
+        if (!controller.signal.aborted) {
+          setProgressPct(100);
+          setTask(res);
+        }
       } else {
         // Standalone topic task generation
         const res = await taskService.generateTopicTask({
@@ -55,7 +178,10 @@ export const TaskGeneratorPage: React.FC = () => {
           category,
           language: 'python',
         }, controller.signal);
-        if (!controller.signal.aborted) setTask(res);
+        if (!controller.signal.aborted) {
+          setProgressPct(100);
+          setTask(res);
+        }
       }
     } catch (err: unknown) {
       if (controller.signal.aborted) return;
@@ -63,9 +189,21 @@ export const TaskGeneratorPage: React.FC = () => {
       setErrorMessage(msg);
     } finally {
       inFlight.current = null;
-      if (!controller.signal.aborted) setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+        setStartedAtMs(null);
+      }
     }
   };
+
+  const progressSteps: JobProgressStep[] = phases.map((phase, idx) => ({
+    id: phase.id,
+    label: phase.label,
+    status: idx < activePhaseIdx ? 'completed' : idx === activePhaseIdx ? 'running' : 'pending',
+    detail: idx === activePhaseIdx ? 'In progress' : idx < activePhaseIdx ? 'Done' : null,
+  }));
+
+  const currentPhase = phases[activePhaseIdx] || phases[0];
 
   return (
     <div>
@@ -86,11 +224,12 @@ export const TaskGeneratorPage: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            flexWrap: 'wrap',
             gap: '12px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <AlertCircle size={18} style={{ color: 'var(--warning)' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 220px' }}>
+            <AlertCircle size={18} style={{ color: 'var(--warning)', flexShrink: 0 }} />
             <span style={{ fontSize: '13px', color: 'var(--warning-text)' }}>
               No repository analyzed yet. Tasks will be synthesized in standalone mode. For grounded tasks, ingest a repository first.
             </span>
@@ -102,13 +241,13 @@ export const TaskGeneratorPage: React.FC = () => {
       )}
 
       {/* Generator Configuration Form */}
-      <div className="card" style={{ padding: '24px', marginBottom: '28px' }}>
-        <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div className="card workflow-panel" style={{ marginBottom: '24px' }}>
+        <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Sliders size={16} />
           <span>Task Generation Parameters</span>
         </h3>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginBottom: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '16px', marginBottom: '8px' }}>
           {/* Difficulty */}
           <div>
             <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '6px' }}>
@@ -117,6 +256,7 @@ export const TaskGeneratorPage: React.FC = () => {
             <select
               className="input"
               value={difficulty}
+              disabled={isLoading}
               onChange={(e) => setDifficulty(e.target.value as TaskDifficulty)}
             >
               <option value="easy">Easy (Targeted fix or small helper)</option>
@@ -133,6 +273,7 @@ export const TaskGeneratorPage: React.FC = () => {
             <select
               className="input"
               value={category}
+              disabled={isLoading}
               onChange={(e) => setCategory(e.target.value)}
             >
               <option value="backend">Backend & API</option>
@@ -144,13 +285,14 @@ export const TaskGeneratorPage: React.FC = () => {
           </div>
 
           {/* Focus Area */}
-          <div style={{ gridColumn: 'span 2' }}>
+          <div style={{ gridColumn: '1 / -1' }}>
             <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 500, color: 'var(--text-secondary)', marginBottom: '6px' }}>
               Specific Focus Area or Feature Goal (Optional)
             </label>
             <input
               type="text"
               className="input"
+              disabled={isLoading}
               placeholder="e.g. Implement Redis caching with 60s TTL on items endpoint"
               value={focusArea}
               onChange={(e) => setFocusArea(e.target.value)}
@@ -170,14 +312,24 @@ export const TaskGeneratorPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Loading & Error States */}
+      {/* Live Progress Bar & Error States */}
       {isLoading && (
-        <div className="card" style={{ padding: '24px', marginBottom: '28px' }}>
-          <LoadingState
-            message="Generating contextual coding task with Gemini AI..."
-            subtext="Grounding functional requirements, test expectations, and acceptance criteria on codebase conventions."
-          />
-        </div>
+        <AgentProgressBar
+          title={
+            repoAnalysis
+              ? `Generating contextual task for ${repoAnalysis.project_name}`
+              : 'Generating standalone coding task'
+          }
+          stage={currentPhase.label}
+          detail={currentPhase.detail}
+          percent={progressPct}
+          completedSteps={activePhaseIdx}
+          totalSteps={phases.length}
+          steps={progressSteps}
+          startedAtMs={startedAtMs}
+          onCancel={handleCancel}
+          cancelLabel="Cancel"
+        />
       )}
 
       {errorMessage && (
@@ -192,10 +344,10 @@ export const TaskGeneratorPage: React.FC = () => {
 
       {/* Generated Task Preview */}
       {task && !isLoading && (
-        <div className="card" style={{ padding: '24px' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '16px', gap: '12px', flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+        <div className="card workflow-panel">
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '8px', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ minWidth: 0, flex: '1 1 240px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '6px' }}>
                 <StatusBadge status={task.difficulty} />
                 <span className="badge badge-default">{task.category}</span>
                 <span className="badge badge-default">{task.language}</span>
@@ -220,12 +372,12 @@ export const TaskGeneratorPage: React.FC = () => {
           </div>
 
           {/* Description */}
-          <div style={{ marginBottom: '20px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+          <div style={{ marginBottom: '12px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
             {task.description}
           </div>
 
           {/* Two-column: Requirements and Acceptance Criteria */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', marginBottom: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '16px', marginBottom: '12px' }}>
             {/* Functional Requirements */}
             <div style={{ padding: '16px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--bg-subtle)', border: '1px solid var(--border-default)' }}>
               <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '10px' }}>

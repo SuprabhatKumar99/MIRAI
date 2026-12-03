@@ -5,8 +5,8 @@ const features = [
   { icon: GitBranch, title: 'An exact starting point', text: 'Import a GitHub repository or ZIP. Preserve an immutable snapshot, its checksum, and the source commit when available.', color: 'blue' },
   { icon: FileCode2, title: 'Source-aware solutions', text: 'Generate feature requirements and reference changes grounded in real source files, with reviewable file-level changes.', color: 'green' },
   { icon: ListChecks, title: 'Tests with traceability', text: 'Connect acceptance criteria to feature tests and keep the original regression tests separately identifiable.', color: 'yellow' },
-  { icon: ShieldCheck, title: 'Validation with evidence', text: 'Run baseline, build, feature, regression, and negative-control checks in isolated Docker environments.', color: 'red' },
-  { icon: Package, title: 'Harbor-ready packaging', text: 'Package the starting repository, instructions, oracle, and verifier for reproducible benchmark execution.', color: 'blue' },
+  { icon: ShieldCheck, title: 'Validation with evidence', text: 'Run baseline, build, feature, regression, and negative-control checks in fresh isolated workspaces with recorded commands and logs.', color: 'red' },
+  { icon: Package, title: 'Harbor-ready packaging', text: 'Package the starting repository, Dockerfile, instructions, oracle, and verifier for reproducible Harbor 1.4 execution.', color: 'blue' },
   { icon: ChartNoAxesCombined, title: 'Agent evaluation', text: 'Compare coding-agent runs against the same task artifacts. Inspect rewards, failures, logs, and available usage metrics.', color: 'green' },
 ];
 
@@ -18,7 +18,7 @@ export function LandingPage() {
         <h1>Real code.<br />Meaningful tasks.<br /><em>Measurable progress.</em></h1>
         <p className="mirai-lead">Turn working repositories into reproducible feature-development tasks. Generate, test, and evaluate with evidence at every step.</p>
         <div className="mirai-actions"><Link className="mirai-button" to="/new-project">Start with a repository <ArrowRight size={18} /></Link><Link className="mirai-text-link" to="/#workflow">Explore the workflow <ArrowRight size={17} /></Link></div>
-        <p className="mirai-hero-note">GitHub or ZIP input · Python execution support · Local artifact storage</p>
+        <p className="mirai-hero-note">GitHub or ZIP input · Python &amp; Node.js execution · Cloud Firestore persistence</p>
       </div>
       <div className="mirai-preview">
         <div className="mirai-preview-top"><span className="mirai-preview-dot" /> FROM SOURCE TO EVIDENCE <span>01 → 05</span></div>
@@ -40,7 +40,7 @@ export function LandingPage() {
         ['Verify the task', 'Run isolated validation and check that feature tests detect the missing implementation.'],
         ['Evaluate and compare', 'Export to Harbor, run an agent, and review the recorded outcomes and evidence.'],
       ].map(([title, text], i) => <article key={title}><span className="mirai-step-number">0{i + 1}</span><h3>{title}</h3><p>{text}</p></article>)}</div>
-      <p className="mirai-runtime-note">Execution requires Docker. Live generation and agent runs require a supported provider and available quota. Unavailable infrastructure is reported as blocked.</p>
+      <p className="mirai-runtime-note">Python and Node.js validation runs live in isolated temporary workspaces with stripped secrets. Exported Harbor 1.4 archives include an environment Dockerfile for local Docker/Harbor CLI execution. Unavailable runtimes or provider quotas are reported transparently.</p>
     </div></section>
     <section className="mirai-section mirai-container mirai-evidence"><div><p className="mirai-eyebrow">EVIDENCE OVER ASSUMPTIONS</p><h2>A result you can<br />actually inspect.</h2><p className="mirai-lead">A valid schema is only the start. MIRAI keeps structural checks separate from real execution, so a generated answer never becomes a passing benchmark by default.</p><Link className="mirai-text-link" to="/about">Meet MIRAI <ArrowRight size={17} /></Link></div><ul>{['Exact snapshot and artifact identities', 'Independent oracle and negative-control runs', 'Actual commands, exit codes, and logs', 'Feature and regression outcomes', 'Explicit blocked and unverified states'].map(text => <li key={text}><Check size={19} />{text}</li>)}</ul></section>
     <section className="mirai-cta mirai-container"><div><p className="mirai-eyebrow">START BUILDING</p><h2>Your next benchmark starts<br />with a repository.</h2><p>Bring a small Python project and follow the guided workflow.</p></div><Link className="mirai-button" to="/new-project">Create a project <ArrowRight size={18} /></Link></section>

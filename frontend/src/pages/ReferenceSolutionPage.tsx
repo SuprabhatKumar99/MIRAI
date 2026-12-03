@@ -73,7 +73,7 @@ export const ReferenceSolutionPage: React.FC = () => {
                 </h3>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                 <button
                   onClick={handleGenerateSolution}
                   disabled={active || !task?.snapshot_id}
@@ -127,23 +127,23 @@ export const ReferenceSolutionPage: React.FC = () => {
                 Execution and tests are pending.
               </p>
               {/* Architecture Notes & Verification Guide */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-                <div className="card" style={{ padding: '18px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '16px', marginBottom: '24px' }}>
+                <div className="card" style={{ padding: '16px', minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
-                    <BookOpen size={15} style={{ color: 'var(--accent-primary)' }} />
+                    <BookOpen size={15} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
                     <span>Architecture Notes</span>
                   </div>
-                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                  <p style={{ fontSize: '12.5px', color: 'var(--text-secondary)', lineHeight: 1.6, overflowWrap: 'anywhere' }}>
                     {solution.architecture_notes}
                   </p>
                 </div>
 
-                <div className="card" style={{ padding: '18px' }}>
+                <div className="card" style={{ padding: '16px', minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
-                    <Terminal size={15} style={{ color: 'var(--success)' }} />
+                    <Terminal size={15} style={{ color: 'var(--success)', flexShrink: 0 }} />
                     <span>Testing Guide & Verification</span>
                   </div>
-                  <div style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', marginBottom: '8px', backgroundColor: 'var(--bg-muted)', padding: '6px 10px', borderRadius: 'var(--radius-sm)' }}>
+                  <div style={{ fontSize: '12px', fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', marginBottom: '8px', backgroundColor: 'var(--bg-muted)', padding: '6px 10px', borderRadius: 'var(--radius-sm)', overflowWrap: 'anywhere' }}>
                     {solution.testing_guide}
                   </div>
                   <ul style={{ paddingLeft: '16px', fontSize: '12px', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -155,14 +155,14 @@ export const ReferenceSolutionPage: React.FC = () => {
               </div>
 
               {/* Solution File Selector and Code Viewer */}
-              <div className="card" style={{ padding: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+              <div className="card workflow-panel">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
                     Solution Files ({solution.files.length})
                   </div>
 
                   {/* File Tabs */}
-                  <div style={{ display: 'flex', gap: '6px', overflowX: 'auto' }}>
+                  <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', maxWidth: '100%', paddingBottom: '2px', WebkitOverflowScrolling: 'touch' }}>
                     {solution.files.map((file, idx) => (
                       <button
                         key={idx}
@@ -172,6 +172,9 @@ export const ReferenceSolutionPage: React.FC = () => {
                           alignItems: 'center',
                           gap: '6px',
                           padding: '6px 12px',
+                          minHeight: '36px',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
                           borderRadius: 'var(--radius-md)',
                           fontSize: '12px',
                           fontWeight: 500,

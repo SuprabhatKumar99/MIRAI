@@ -4,7 +4,23 @@ import type { SolutionResponse } from './solution';
 import type { TestSuiteResponse } from './testSuite';
 import type { ValidationReport } from './validation';
 
-export type Kind = 'solution' | 'tests' | 'validation' | 'export' | 'evaluation';
+export type Kind = 'solution' | 'tests' | 'validation' | 'repair' | 'export' | 'evaluation';
+export interface JobProgressStep {
+  id: string;
+  label: string;
+  status: 'pending' | 'running' | 'completed' | 'failed';
+  detail?: string | null;
+}
+
+export interface JobProgress {
+  percent: number;
+  completed_steps: number;
+  total_steps: number;
+  stage: string;
+  detail?: string | null;
+  steps?: JobProgressStep[];
+}
+
 export interface Job {
   id: string;
   kind: Kind;
@@ -12,10 +28,14 @@ export interface Job {
   result_id: string | null;
   cancel_requested: boolean;
   error: string | null;
+  progress?: JobProgress | null;
+  created_at?: string;
+  updated_at?: string;
 }
 export const isActive = (job: Job) => job.state === 'queued' || job.state === 'running';
 export interface JobOptions {
   task_prefix?: string;
+  validation_id?: string;
   mode?: 'agent' | 'control';
   agents?: { label: string; model: string; max_turns: number; fallback_model?: string }[];
   repeats?: number;

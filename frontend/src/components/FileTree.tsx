@@ -21,7 +21,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
       className="card"
       style={{
         padding: '8px',
-        backgroundColor: '#ffffff',
+        backgroundColor: 'var(--bg-card)',
         fontFamily: 'var(--font-mono)',
         fontSize: '12px',
         maxHeight: '320px',
@@ -61,9 +61,9 @@ export const FileTree: React.FC<FileTreeProps> = ({
               }}
             >
               {isDir ? (
-                <Folder size={13} style={{ color: '#64748b' }} />
+                <Folder size={13} style={{ color: 'var(--text-secondary)' }} />
               ) : (
-                <File size={13} style={{ color: '#94a3b8' }} />
+                <File size={13} style={{ color: 'var(--text-muted)' }} />
               )}
               <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {path}

@@ -7,9 +7,10 @@ import {
   Play,
   XCircle,
   AlertCircle,
+  Wand2,
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
-import { LoadingState } from '../components/LoadingState';
+import { AgentProgressBar } from '../components/AgentProgressBar';
 import { ErrorState } from '../components/ErrorState';
 import { StatusBadge } from '../components/StatusBadge';
 import { useProject } from '../context/ProjectContext';
@@ -29,16 +30,30 @@ const gateLabels: Record<GateName, string> = {
 
 export const ValidationPage: React.FC = () => {
   const navigate = useNavigate();
-  const { task, solution, testSuite, validationReport: currentReport, queue, active, job } = useProject();
+  const { task, solution, testSuite, validationReport: currentReport, queue, cancelJob, active, job } = useProject();
 
-  const isLoading = active && job?.kind === 'validation';
+  const isValidating = active && job?.kind === 'validation';
+  const isRepairing = active && job?.kind === 'repair';
+  const isLoading = isValidating || isRepairing;
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [startedAtMs, setStartedAtMs] = useState<number | null>(null);
+  const [canceling, setCanceling] = useState(false);
 
   const [pastId, setPastId] = useState<string | undefined>();
   const [past, setPast] = useState<ValidationReport | null>(null);
   const [pastError, setPastError] = useState('');
   const validationReport = pastId ? past : currentReport;
   useEffect(() => { setPastId(undefined); }, [task?.id]);
+  useEffect(() => {
+    if (isLoading) {
+      const parsed = job?.created_at ? Date.parse(job.created_at) : NaN;
+      setStartedAtMs((prev) => prev ?? (Number.isFinite(parsed) ? parsed : Date.now()));
+    } else {
+      setStartedAtMs(null);
+      setCanceling(false);
+    }
+  }, [isLoading, job?.created_at]);
+
   useEffect(() => {
     const controller = new AbortController();
     setPast(null);
@@ -54,20 +69,55 @@ export const ValidationPage: React.FC = () => {
   const handleValidate = async () => {
     if (!task || !solution || !testSuite || active) return;
     setErrorMessage(null);
+    setStartedAtMs(Date.now());
     try {
       setPastId(undefined);
       await queue('validation');
-      
     } catch (error) {
+      setStartedAtMs(null);
       setErrorMessage((error as Error).message);
     }
   };
+
+  const handleAutoRepair = async () => {
+    if (!task || !solution || !testSuite || !validationReport || active) return;
+    setErrorMessage(null);
+    setStartedAtMs(Date.now());
+    try {
+      setPastId(undefined);
+      await queue('repair', { validation_id: validationReport.id });
+    } catch (error) {
+      setStartedAtMs(null);
+      setErrorMessage((error as Error).message);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!isLoading || canceling) return;
+    setErrorMessage(null);
+    setCanceling(true);
+    try {
+      await cancelJob();
+    } catch (error) {
+      setErrorMessage((error as Error).message);
+      setCanceling(false);
+    }
+  };
+
+  const canAutoRepair = Boolean(
+    task &&
+      solution &&
+      testSuite &&
+      validationReport &&
+      !pastId &&
+      validationReport.overall_verdict !== 'VALIDATED'
+  );
 
   return (
     <div>
       <PageHeader
         title="Validation & Integrity Engine"
-        description="Run the build and tests in Docker against the immutable starting repository."
+        description="Run live build, feature, regression, and negative-control tests in isolated workspaces against the immutable starting repository."
       />
 
       {/* Dependency check banner */}
@@ -80,7 +130,7 @@ export const ValidationPage: React.FC = () => {
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)', maxWidth: '480px', margin: '0 auto 20px' }}>
             Full package validation requires a Task Specification, a Reference Solution, and an Automated Test Suite.
           </p>
-          <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
             {!task && (
               <Link to="/task-generator" className="btn btn-secondary">
                 Generate Task
@@ -115,11 +165,22 @@ export const ValidationPage: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                {canAutoRepair && (
+                  <button
+                    onClick={() => void handleAutoRepair()}
+                    disabled={active}
+                    className="btn btn-primary"
+                  >
+                    <Wand2 size={14} />
+                    <span>Auto-Fix with AI</span>
+                  </button>
+                )}
+
                 <button
                   onClick={handleValidate}
                   disabled={active || !task || !solution || !testSuite}
-                  className="btn btn-primary"
+                  className={canAutoRepair ? 'btn btn-secondary' : 'btn btn-primary'}
                 >
                   <Play size={14} />
                   <span>{validationReport ? 'Re-run Validation Gates' : 'Run Validation Gates'}</span>
@@ -138,22 +199,45 @@ export const ValidationPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Loading & Error States */}
+          {/* Live Progress Bar for Auto-Repair & Validation */}
           {isLoading && (
-            <div className="card" style={{ padding: '24px', marginBottom: '24px' }}>
-              <LoadingState
-                message="Evaluating task package through validation gates..."
-                subtext="Restoring the snapshot and running each required gate in an isolated container."
-              />
-            </div>
+            <AgentProgressBar
+              title={
+                isRepairing
+                  ? 'Self-healing Auto-Repair in progress'
+                  : 'Running 5 isolated validation gates'
+              }
+              stage={
+                job?.cancel_requested
+                  ? 'Cancellation requested'
+                  : job?.progress?.stage ||
+                    (isRepairing
+                      ? 'Diagnosing validation failure logs with Gemini AI'
+                      : 'Executing baseline, compile, feature, regression, and negative-control gates')
+              }
+              detail={
+                job?.progress?.detail ||
+                (isRepairing
+                  ? 'Reading failing gate stderr, synthesizing targeted repair, and re-validating automatically.'
+                  : 'Restoring the immutable snapshot in a fresh isolated workspace.')
+              }
+              percent={job?.progress?.percent ?? (isRepairing ? 12 : 45)}
+              completedSteps={job?.progress?.completed_steps}
+              totalSteps={job?.progress?.total_steps}
+              steps={job?.progress?.steps}
+              startedAtMs={startedAtMs}
+              onCancel={() => void handleCancel()}
+              cancelLabel={canceling || job?.cancel_requested ? 'Canceling…' : 'Cancel'}
+              cancelDisabled={canceling || Boolean(job?.cancel_requested)}
+            />
           )}
 
           {errorMessage && (
             <div style={{ marginBottom: '24px' }}>
               <ErrorState
-                title="Validation Failed"
+                title={isRepairing ? 'Auto-Repair Failed' : 'Validation Failed'}
                 message={errorMessage}
-                onRetry={handleValidate}
+                onRetry={canAutoRepair ? handleAutoRepair : handleValidate}
               />
             </div>
           )}
@@ -223,8 +307,77 @@ export const ValidationPage: React.FC = () => {
                 >
                   {validationReport.evidence_location
                     ? <>Evidence <code className="code-inline">{validationReport.evidence_location}</code></>
-                    : 'No Docker evidence was recorded.'}
+                    : 'No isolated execution evidence was recorded.'}
                 </div>
+
+                {/* Auto-Repair Applied Summary */}
+                {validationReport.auto_repair && (
+                  <div
+                    style={{
+                      marginTop: '12px',
+                      padding: '12px 14px',
+                      borderRadius: 'var(--radius-md)',
+                      backgroundColor:
+                        validationReport.overall_verdict === 'VALIDATED'
+                          ? 'var(--success-light)'
+                          : 'var(--info-light)',
+                      border: `1px solid ${
+                        validationReport.overall_verdict === 'VALIDATED'
+                          ? 'var(--success-border)'
+                          : 'var(--info-border)'
+                      }`,
+                      fontSize: '12.5px',
+                      color:
+                        validationReport.overall_verdict === 'VALIDATED'
+                          ? 'var(--success-text)'
+                          : 'var(--info-text)',
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    <div style={{ fontWeight: 600, marginBottom: '3px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Wand2 size={14} />
+                      <span>
+                        Auto-Repair Applied ({
+                          validationReport.auto_repair.repaired_target === 'both'
+                            ? 'Reference Solution & Test Suite'
+                            : validationReport.auto_repair.repaired_target === 'solution'
+                              ? 'Reference Solution'
+                              : 'Test Suite'
+                        })
+                      </span>
+                    </div>
+                    <p style={{ color: 'inherit' }}>{validationReport.auto_repair.diagnosis}</p>
+                  </div>
+                )}
+
+                {/* 1-Click Self-Healing Action Bar on Validation Failure */}
+                {canAutoRepair && (
+                  <div
+                    style={{
+                      marginTop: '14px',
+                      paddingTop: '14px',
+                      borderTop: '1px solid var(--border-default)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '10px 14px',
+                    }}
+                  >
+                    <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', flex: '1 1 260px' }}>
+                      <strong style={{ color: 'var(--text-primary)' }}>Self-Healing Benchmark Repair:</strong>{' '}
+                      Automatically inspect failing gate <code className="code-inline">stderr</code> logs, repair the affected solution or test files with Gemini AI, and re-run all 5 validation gates.
+                    </div>
+                    <button
+                      onClick={() => void handleAutoRepair()}
+                      disabled={active}
+                      className="btn btn-primary"
+                    >
+                      <Wand2 size={14} />
+                      <span>Auto-Fix with AI</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {Boolean(validationReport.gates?.length) && (
@@ -233,7 +386,7 @@ export const ValidationPage: React.FC = () => {
                   <div style={{ display: 'grid', gap: '14px' }}>
                     {validationReport.gates?.map((gate) => (
                       <div key={gate.gate}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px 12px' }}>
                           <strong>{gateLabels[gate.gate]}</strong>
                           <span className={`badge ${gate.status === 'passed' ? 'badge-success' : gate.status === 'failed' ? 'badge-danger' : 'badge-default'}`}>
                             {gate.status.replace('_', ' ').toUpperCase()}

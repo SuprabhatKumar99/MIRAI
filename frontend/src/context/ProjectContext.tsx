@@ -1,16 +1,26 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { taskService } from '../services/taskService';
 import { workflow } from '../services/workflowService';
+import {
+  syncUserProjectFromAnalysis,
+  syncUserTaskBasic,
+  syncUserTaskFromDetail,
+} from '../services/firestoreSync';
+import { useAuth } from './AuthContext';
 import type { RepoAnalysisResponse } from '../types/repo';
 import type { TaskResponse } from '../types/task';
 import type { Job, JobOptions, Kind, TaskDetail } from '../types/workflow';
 import { isActive } from '../types/workflow';
 
-const selectionKey = 'ctf.selection.v1';
 interface Selection { task?: string; snapshot?: string }
-function readSelection(): Selection {
+
+function getSelectionKey(uid: string | undefined): string {
+  return uid ? `ctf.selection.v1.${uid}` : 'ctf.selection.v1';
+}
+
+function readSelection(uid: string | undefined): Selection {
   try {
-    const value = JSON.parse(localStorage.getItem(selectionKey) || '{}');
+    const value = JSON.parse(localStorage.getItem(getSelectionKey(uid)) || '{}');
     return {
       task: typeof value?.task === 'string' ? value.task : undefined,
       snapshot: typeof value?.snapshot === 'string' ? value.snapshot : undefined,
@@ -42,7 +52,11 @@ interface ProjectContextValue {
 
 const ProjectContext = createContext<ProjectContextValue | undefined>(undefined);
 export const ProjectProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
-  const [selection, setSelection] = useState(readSelection);
+  const { user } = useAuth();
+  const uid = user?.uid;
+  const selectionKey = getSelectionKey(uid);
+
+  const [selection, setSelection] = useState<Selection>(() => readSelection(uid));
   const selected = useRef(selection);
   const [detail, setDetail] = useState<TaskDetail | null>(null);
   const [snapshot, setSnapshot] = useState<RepoAnalysisResponse | null>(null);
@@ -55,6 +69,21 @@ export const ProjectProvider: React.FC<React.PropsWithChildren> = ({ children })
   const [reload, setReload] = useState(0);
   const [backendHealth, setBackendHealth] = useState<ProjectContextValue['backendHealth']>('checking');
   const refresh = useCallback(() => setReload(value => value + 1), []);
+
+  // Re-scope selection cleanly whenever the authenticated user changes
+  const prevUid = useRef(uid);
+  useEffect(() => {
+    if (prevUid.current === uid) return;
+    prevUid.current = uid;
+    const next = readSelection(uid);
+    selected.current = next;
+    setSelection(next);
+    setDetail(null);
+    setSnapshot(null);
+    setJob(null);
+    setLoadError('');
+    setLoading(Boolean(next.task || next.snapshot));
+  }, [uid]);
 
   const checkBackendHealth = useCallback(async () => {
     try {
@@ -92,12 +121,32 @@ export const ProjectProvider: React.FC<React.PropsWithChildren> = ({ children })
           if (controller.signal.aborted || selected.current !== selection) return;
           setDetail(saved);
           setJob(saved.jobs[0] ?? null);
+          if (user) {
+            void syncUserTaskFromDetail(user, saved).catch(() => {});
+            if (saved.snapshot) {
+              void syncUserProjectFromAnalysis(user, saved.snapshot, saved.project_id).catch(() => {});
+            }
+          }
         } else if (selection.snapshot) {
           const saved = await workflow.snapshot(selection.snapshot, controller.signal);
-          if (!controller.signal.aborted && selected.current === selection) setSnapshot(saved);
+          if (!controller.signal.aborted && selected.current === selection) {
+            setSnapshot(saved);
+            if (user) {
+              void syncUserProjectFromAnalysis(user, saved).catch(() => {});
+            }
+          }
         }
       } catch (error) {
-        if (!controller.signal.aborted && selected.current === selection) setLoadError((error as Error).message);
+        if (!controller.signal.aborted && selected.current === selection) {
+          if ((error as { statusCode?: number }).statusCode === 404) {
+            selected.current = {};
+            setSelection({});
+            try { localStorage.removeItem(selectionKey); } catch { /* Ignore storage errors. */ }
+            setLoadError('');
+          } else {
+            setLoadError((error as Error).message);
+          }
+        }
       } finally {
         if (!controller.signal.aborted && selected.current === selection) setLoading(false);
       }
@@ -109,14 +158,14 @@ export const ProjectProvider: React.FC<React.PropsWithChildren> = ({ children })
       controller.abort();
       window.removeEventListener('focus', sync);
     };
-  }, [selection, reload, refresh]);
+  }, [selection, selectionKey, reload, refresh, user]);
 
   const activeJobId = job && isActive(job) ? job.id : null;
   useEffect(() => {
     if (!activeJobId) return;
     const controller = new AbortController();
     let timer: number;
-    let delay = 1200;
+    let delay = 850;
     const poll = async () => {
       try {
         const current = await workflow.job(activeJobId, controller.signal);
@@ -127,7 +176,7 @@ export const ProjectProvider: React.FC<React.PropsWithChildren> = ({ children })
           refresh();
           return;
         }
-        delay = 1200;
+        delay = 850;
       } catch (error) {
         if (controller.signal.aborted || selected.current !== selection) return;
         setLoadError((error as Error).message);
@@ -174,13 +223,27 @@ export const ProjectProvider: React.FC<React.PropsWithChildren> = ({ children })
     if (!isActive(canceled)) refresh();
   };
 
+  const handleSetRepoAnalysis = (analysis: RepoAnalysisResponse) => {
+    if (user) {
+      void syncUserProjectFromAnalysis(user, analysis).catch(() => {});
+    }
+    select({ snapshot: analysis.snapshot_id ?? undefined });
+  };
+
+  const handleSetTask = (nextTask: TaskResponse) => {
+    if (user) {
+      void syncUserTaskBasic(user, nextTask).catch(() => {});
+    }
+    select({ task: nextTask.id });
+  };
+
   return (
     <ProjectContext.Provider value={{
       repoAnalysis: detail?.snapshot ?? snapshot, task: detail?.task ?? null,
       solution: detail?.solution ?? null, testSuite: detail?.test_suite ?? null,
       validationReport: detail?.validation ?? null, savedExport: detail?.export ?? null,
-      setRepoAnalysis: analysis => select({ snapshot: analysis.snapshot_id ?? undefined }),
-      setTask: task => select({ task: task.id }), selectTask: id => select({ task: id }),
+      setRepoAnalysis: handleSetRepoAnalysis,
+      setTask: handleSetTask, selectTask: id => select({ task: id }),
       resetProject: () => select({}), refresh, loading, loadError, job,
       active: submitting || Boolean(activeJobId), queue, cancelJob, backendHealth, checkBackendHealth,
     }}>
@@ -194,4 +257,3 @@ export const useProject = (): ProjectContextValue => {
   if (!context) throw new Error('useProject must be used within a ProjectProvider');
   return context;
 };
-

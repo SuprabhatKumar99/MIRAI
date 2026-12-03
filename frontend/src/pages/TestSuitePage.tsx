@@ -75,7 +75,7 @@ export const TestSuitePage: React.FC = () => {
                 </h3>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                 <button
                   onClick={handleGenerateTestSuite}
                   disabled={active || !task?.snapshot_id || !solution}
@@ -128,7 +128,7 @@ export const TestSuitePage: React.FC = () => {
                   : 'Draft suite. Snapshot checks and execution remain outstanding.'}
               </p>
               {/* Metrics Row */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', marginBottom: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(155px, 100%), 1fr))', gap: '12px', marginBottom: '20px' }}>
                 <div className="card" style={{ padding: '16px' }}>
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>FEATURE TESTS</div>
                   <div style={{ fontSize: '20px', fontWeight: 600, color: 'var(--accent-primary)', marginTop: '2px' }}>
@@ -209,9 +209,9 @@ export const TestSuitePage: React.FC = () => {
               )}
 
               {/* Architectural Separation: Feature Tests vs Regression Tests */}
-              <div className="card" style={{ padding: '20px' }}>
+              <div className="card workflow-panel">
                 {/* Category Selector Tabs */}
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', borderBottom: '1px solid var(--border-default)', paddingBottom: '12px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '4px', borderBottom: '1px solid var(--border-default)', paddingBottom: '12px' }}>
                   <button
                     onClick={() => {
                       setActiveTab('feature');
@@ -237,7 +237,7 @@ export const TestSuitePage: React.FC = () => {
 
                 {/* File Selector Tabs within Active Category */}
                 {activeFileList.length > 0 && (
-                  <div style={{ display: 'flex', gap: '6px', marginBottom: '16px', overflowX: 'auto' }}>
+                  <div style={{ display: 'flex', gap: '6px', marginBottom: '4px', overflowX: 'auto', maxWidth: '100%', paddingBottom: '2px', WebkitOverflowScrolling: 'touch' }}>
                     {activeFileList.map((file, idx) => (
                       <button
                         key={idx}
@@ -246,7 +246,10 @@ export const TestSuitePage: React.FC = () => {
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '6px',
-                          padding: '5px 12px',
+                          padding: '6px 12px',
+                          minHeight: '36px',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
                           borderRadius: 'var(--radius-md)',
                           fontSize: '12px',
                           fontWeight: 500,
